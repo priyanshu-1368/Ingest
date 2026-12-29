@@ -83,4 +83,6 @@ fi
 echo "Built Debian package: ${OUT_DEB}"
 dpkg-deb --info "${OUT_DEB}"
 echo "--- Package contents (top 40 lines) ---"
-dpkg-deb --contents "${OUT_DEB}" | head -n 40
+CONTENTS_FILE="${STAGE}/contents.txt"
+dpkg-deb --contents "${OUT_DEB}" > "${CONTENTS_FILE}"
+head -n 40 "${CONTENTS_FILE}"
