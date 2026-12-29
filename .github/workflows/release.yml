@@ -1,0 +1,192 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v1.0.0)"
+        required: false
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  resolve-version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - id: meta
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          if [[ -z "${TAG}" ]]; then TAG="v1.0.0"; fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "Resolved tag=${TAG} version=${VERSION}"
+
+  build-windows:
+    needs: resolve-version
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install -r packaging/requirements-dev.txt
+
+      - name: Compile check & run unit test suite
+        run: |
+          python -m py_compile main.py scripts/generate_icon.py core/*.py tests/test_ingest.py
+          python -m unittest discover -s tests -v
+
+      - name: Build portable Windows package
+        run: |
+          powershell -ExecutionPolicy Bypass -File .\packaging\build_portable.ps1
+
+      - name: Archive Windows portable build
+        run: |
+          Compress-Archive -Path "dist\Ingest" -DestinationPath "dist\Ingest-Windows-x64-Portable.zip" -Force
+          Get-Item "dist\Ingest-Windows-x64-Portable.zip" | Select-Object Name, Length
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-portable
+          path: dist/Ingest-Windows-x64-Portable.zip
+          retention-days: 30
+
+  build-linux:
+    needs: resolve-version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Linux GTK3 / WebKit2GTK & packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            python3-venv python3-pip python3-gi python3-gi-cairo \
+            gir1.2-gtk-3.0 gir1.2-webkit2-4.1 libgirepository1.0-dev \
+            libcairo2-dev pkg-config ffmpeg xdg-utils dpkg
+
+      - name: Create venv with system GTK/WebKit2 bindings & install Python deps
+        run: |
+          /usr/bin/python3 -m venv --system-site-packages .venv
+          echo "${PWD}/.venv/bin" >> "${GITHUB_PATH}"
+          .venv/bin/python3 -m pip install --upgrade pip
+          .venv/bin/python3 -m pip install -r requirements.txt
+          .venv/bin/python3 -m pip install -r packaging/requirements-linux.txt
+          .venv/bin/python3 -m pip install -r packaging/requirements-dev.txt
+          .venv/bin/python3 -c "import gi; gi.require_version('Gtk', '3.0'); gi.require_version('WebKit2', '4.1'); print('GTK/WebKit2 OK')"
+
+      - name: Compile check & run unit test suite
+        run: |
+          python3 -m py_compile main.py scripts/generate_icon.py core/*.py tests/test_ingest.py
+          python3 -m unittest discover -s tests -v
+
+      - name: Build portable Linux bundle
+        run: |
+          chmod +x packaging/build_linux.sh packaging/build_deb.sh packaging/install_desktop.sh
+          bash packaging/build_linux.sh
+          tar -czf dist/Ingest-Linux-x64-Portable.tar.gz -C dist Ingest
+          ls -lh dist/Ingest-Linux-x64-Portable.tar.gz
+
+      - name: Build Debian/Ubuntu .deb package
+        run: |
+          bash packaging/build_deb.sh "${{ needs.resolve-version.outputs.version }}"
+          ls -lh "dist/ingest_${{ needs.resolve-version.outputs.version }}_amd64.deb"
+
+      - name: Upload Linux portable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-portable
+          path: dist/Ingest-Linux-x64-Portable.tar.gz
+          retention-days: 30
+
+      - name: Upload Linux .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-deb
+          path: dist/ingest_${{ needs.resolve-version.outputs.version }}_amd64.deb
+          retention-days: 30
+
+  publish-release:
+    needs: [resolve-version, build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd release-assets
+          sha256sum Ingest-Windows-x64-Portable.zip "ingest_${{ needs.resolve-version.outputs.version }}_amd64.deb" Ingest-Linux-x64-Portable.tar.gz > SHA256SUMS.txt
+          ls -lh
+          cat SHA256SUMS.txt
+
+      - name: Write release notes
+        run: |
+          cat > release-notes.md <<'EOF'
+          ## Ingest ${{ needs.resolve-version.outputs.tag }}
+
+          Local-first cross-platform desktop media pipeline & downloader (Windows 11 + Linux).
+          No accounts, no telemetry, no external CDNs.
+
+          ### Downloads
+          - **Windows Portable:** `Ingest-Windows-x64-Portable.zip` — extract anywhere and launch `Ingest\Ingest.exe`.
+          - **Ubuntu / Debian (`.deb`):** `ingest_${{ needs.resolve-version.outputs.version }}_amd64.deb` — install with:
+            ```bash
+            sudo apt install ./ingest_${{ needs.resolve-version.outputs.version }}_amd64.deb
+            ```
+            Runtime data is stored cleanly in `~/.local/share/Ingest`.
+          - **Linux Portable:** `Ingest-Linux-x64-Portable.tar.gz` — extract anywhere and run `./Ingest/Ingest` (optionally run `./Ingest/install_desktop.sh` to add a launcher entry).
+
+          Verify downloads against `SHA256SUMS.txt`.
+          EOF
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ needs.resolve-version.outputs.tag }}
+          VERSION: ${{ needs.resolve-version.outputs.version }}
+        run: |
+          if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              release-assets/Ingest-Windows-x64-Portable.zip \
+              "release-assets/ingest_${VERSION}_amd64.deb" \
+              release-assets/Ingest-Linux-x64-Portable.tar.gz \
+              release-assets/SHA256SUMS.txt \
+              --repo "${REPO}" --clobber
+          else
+            gh release create "${TAG}" \
+              release-assets/Ingest-Windows-x64-Portable.zip \
+              "release-assets/ingest_${VERSION}_amd64.deb" \
+              release-assets/Ingest-Linux-x64-Portable.tar.gz \
+              release-assets/SHA256SUMS.txt \
+              --repo "${REPO}" \
+              --title "Ingest ${TAG}" \
+              --notes-file release-notes.md
+          fi

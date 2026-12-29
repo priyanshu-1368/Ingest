@@ -7,30 +7,34 @@ for arg in "$@"; do
     --bundle-tools) BUNDLE_TOOLS=1 ;;
     *)
       echo "Unknown option: ${arg}" >&2
-      echo "Usage: ./build_linux.sh [--bundle-tools]" >&2
+      echo "Usage: ./packaging/build_linux.sh [--bundle-tools]" >&2
       exit 1
       ;;
   esac
 done
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "${ROOT}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+cd "${REPO_ROOT}"
 
 echo "=== Ingest Portable Linux Build ==="
 python3 -m PyInstaller --version
 
-rm -rf "${ROOT}/build" "${ROOT}/dist/Ingest"
-python3 -m PyInstaller "${ROOT}/Ingest-Linux.spec" --noconfirm
+rm -rf "${REPO_ROOT}/build" "${REPO_ROOT}/dist/Ingest"
+python3 -m PyInstaller "${SCRIPT_DIR}/Ingest-Linux.spec" \
+  --noconfirm \
+  --distpath "${REPO_ROOT}/dist" \
+  --workpath "${REPO_ROOT}/build"
 
-DIST_APP="${ROOT}/dist/Ingest"
+DIST_APP="${REPO_ROOT}/dist/Ingest"
 BIN_DIR="${DIST_APP}/bin"
 mkdir -p "${BIN_DIR}" "${DIST_APP}/ui"
 
-if [[ -f "${ROOT}/ui/ingest.png" ]]; then
-  cp "${ROOT}/ui/ingest.png" "${DIST_APP}/ui/ingest.png"
+if [[ -f "${REPO_ROOT}/ui/ingest.png" ]]; then
+  cp "${REPO_ROOT}/ui/ingest.png" "${DIST_APP}/ui/ingest.png"
 fi
-if [[ -f "${ROOT}/install_desktop.sh" ]]; then
-  cp "${ROOT}/install_desktop.sh" "${DIST_APP}/install_desktop.sh"
+if [[ -f "${SCRIPT_DIR}/install_desktop.sh" ]]; then
+  cp "${SCRIPT_DIR}/install_desktop.sh" "${DIST_APP}/install_desktop.sh"
   chmod +x "${DIST_APP}/install_desktop.sh"
 fi
 

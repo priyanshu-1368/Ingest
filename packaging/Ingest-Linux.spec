@@ -1,11 +1,14 @@
 # -*- mode: python ; coding: utf-8 -*-
 """PyInstaller spec for Ingest — portable --onedir Linux build (GTK3 / WebKit2GTK)."""
 
+import os
 from PyInstaller.utils.hooks import collect_all
+
+ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
 
 webview_datas, webview_binaries, webview_hidden = collect_all("webview")
 
-datas = [("ui", "ui")] + webview_datas
+datas = [(os.path.join(ROOT, "ui"), "ui")] + webview_datas
 binaries = list(webview_binaries)
 hiddenimports = list(
     dict.fromkeys(
@@ -23,8 +26,8 @@ hiddenimports = list(
 )
 
 a = Analysis(
-    ["main.py"],
-    pathex=[],
+    [os.path.join(ROOT, "main.py")],
+    pathex=[ROOT],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,

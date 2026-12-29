@@ -1621,13 +1621,13 @@ class TestDatabaseAndQueue(unittest.TestCase):
         pat = re.compile(r"[A-Za-z]:\\Users\\[^\\\s\"']+", re.IGNORECASE)
         scan_files = [
             repo_root / "main.py",
-            repo_root / "Ingest.spec",
-            repo_root / "Ingest-Linux.spec",
-            repo_root / "build_portable.ps1",
-            repo_root / "export_clean_zip.ps1",
-            repo_root / "build_linux.sh",
-            repo_root / "install_desktop.sh",
-            repo_root / ".github" / "workflows" / "build-linux.yml",
+            repo_root / "packaging" / "Ingest.spec",
+            repo_root / "packaging" / "Ingest-Linux.spec",
+            repo_root / "packaging" / "build_portable.ps1",
+            repo_root / "packaging" / "build_linux.sh",
+            repo_root / "packaging" / "build_deb.sh",
+            repo_root / "packaging" / "install_desktop.sh",
+            repo_root / ".github" / "workflows" / "release.yml",
             *sorted((repo_root / "core").glob("*.py")),
             *sorted((repo_root / "scripts").glob("*.py")),
         ]
@@ -1636,10 +1636,14 @@ class TestDatabaseAndQueue(unittest.TestCase):
                 self.assertIsNone(pat.search(fp.read_text(encoding="utf-8")), f"Hard-coded user path in {fp}")
 
         # Linux shell scripts MUST have pure LF line endings (no \r\n)
-        for sh_name in ("build_linux.sh", "install_desktop.sh"):
-            raw = (repo_root / sh_name).read_bytes()
-            self.assertNotIn(b"\r\n", raw, f"CRLF detected in {sh_name}")
-            self.assertNotIn(b"\r", raw, f"CR detected in {sh_name}")
+        for sh_rel in (
+            Path("packaging") / "build_linux.sh",
+            Path("packaging") / "build_deb.sh",
+            Path("packaging") / "install_desktop.sh",
+        ):
+            raw = (repo_root / sh_rel).read_bytes()
+            self.assertNotIn(b"\r\n", raw, f"CRLF detected in {sh_rel}")
+            self.assertNotIn(b"\r", raw, f"CR detected in {sh_rel}")
 
     def test_batch_enqueue_playlist_detection_and_duplicate_counts(self) -> None:
         qm = QueueManager(self.db, self.engine, self.logger, recover_on_init=False)

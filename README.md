@@ -31,10 +31,10 @@ Fast, lightweight, 100% local desktop media downloader and editor workflow app f
 
 ## Linux Setup
 
-1. Install GTK3, WebKit2GTK, PyGObject, `ffmpeg`, `xdg-utils`, and clipboard tools (see exact distro commands in `requirements-linux.txt`).
+1. Install GTK3, WebKit2GTK, PyGObject, `ffmpeg`, `xdg-utils`, and clipboard tools (see exact distro commands in `packaging/requirements-linux.txt`).
 2. Install Python dependencies:
    ```bash
-   python3 -m pip install -r requirements-linux.txt
+   python3 -m pip install -r packaging/requirements-linux.txt
    ```
 3. Run from source:
    ```bash
@@ -52,29 +52,27 @@ python -m unittest discover -s tests -v
 Install dev dependencies (`pyinstaller` and `Pillow` stay out of runtime `requirements.txt`):
 
 ```powershell
-pip install -r requirements-dev.txt
-powershell -ExecutionPolicy Bypass -File .\build_portable.ps1
+pip install -r packaging/requirements-dev.txt
+powershell -ExecutionPolicy Bypass -File .\packaging\build_portable.ps1
 ```
 
 Optional flags:
 - `-BundleTools` — copies standalone `ffmpeg.exe`, `ffprobe.exe`, `deno.exe`, and `yt-dlp.exe` into `dist\Ingest\bin\`.
 - `-DeployDir "C:\Path\To\Portable\Ingest"` — updates only `Ingest.exe`, `_internal\`, and (with `-BundleTools`) `bin\`, preserving existing `data\`, `logs\`, `settings.json`, and `cookies.txt`.
 
-## Portable Linux Build
+## Portable Linux & `.deb` Build
 
 ```bash
-python3 -m pip install "pyinstaller>=6.10"
-chmod +x build_linux.sh install_desktop.sh
-./build_linux.sh            # add --bundle-tools to copy standalone binaries
-./dist/Ingest/install_desktop.sh
+python3 -m pip install -r packaging/requirements-dev.txt
+chmod +x packaging/build_linux.sh packaging/build_deb.sh packaging/install_desktop.sh
+bash packaging/build_linux.sh            # add --bundle-tools to copy standalone binaries
+bash packaging/build_deb.sh 1.0.0        # outputs dist/ingest_1.0.0_amd64.deb
 ```
 
-Or build via **GitHub Actions** (`.github/workflows/build-linux.yml`): trigger manually from the Actions tab or via `gh workflow run build-linux.yml`, then download the `Ingest-Linux-x64` artifact (`Ingest-Linux-x64.tar.gz`).
+Install the Debian/Ubuntu package:
 
-## Clean Backup Export
-
-Create a zip archive without databases, logs, caches, cookies, settings, build artifacts, or temp folders:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\export_clean_zip.ps1
+```bash
+sudo apt install ./dist/ingest_1.0.0_amd64.deb
 ```
+
+Or download prebuilt **Windows Portable**, **Ubuntu/Debian `.deb`**, and **Linux Portable** binaries from GitHub Releases (built automatically by `.github/workflows/release.yml` on `v*` tags and manual dispatch).

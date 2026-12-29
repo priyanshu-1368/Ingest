@@ -4,19 +4,21 @@
 )
 
 $ErrorActionPreference = "Stop"
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-Set-Location -LiteralPath $Root
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+Set-Location -LiteralPath $RepoRoot
 
 Write-Output "=== Ingest Portable Build ==="
 
 # Verify PyInstaller is installed in active Python environment
 python -m PyInstaller --version
 if ($LASTEXITCODE -ne 0) {
-    throw "PyInstaller not found. Install dev dependencies via: pip install -r requirements-dev.txt"
+    throw "PyInstaller not found. Install dev dependencies via: pip install -r packaging\requirements-dev.txt"
 }
 
-$BuildDir = Join-Path $Root "build"
-$DistAppDir = Join-Path $Root "dist\Ingest"
+$SpecPath = Join-Path $PSScriptRoot "Ingest.spec"
+$BuildDir = Join-Path $RepoRoot "build"
+$DistRoot = Join-Path $RepoRoot "dist"
+$DistAppDir = Join-Path $DistRoot "Ingest"
 
 if (Test-Path -LiteralPath $BuildDir) {
     Remove-Item -LiteralPath $BuildDir -Recurse -Force
@@ -25,7 +27,7 @@ if (Test-Path -LiteralPath $DistAppDir) {
     Remove-Item -LiteralPath $DistAppDir -Recurse -Force
 }
 
-python -m PyInstaller (Join-Path $Root "Ingest.spec") --noconfirm
+python -m PyInstaller $SpecPath --noconfirm --distpath $DistRoot --workpath $BuildDir
 if ($LASTEXITCODE -ne 0) {
     throw "PyInstaller build failed with exit code $LASTEXITCODE"
 }
