@@ -3,64 +3,75 @@
 
 const THEMES = [
   {
-    id: "obsidian",
-    name: "Stitch Obsidian",
-    canvas: "#0B0D12",
-    card: "#171B26",
-    accent: "#7667F7",
-    secondary: "#35C9B0",
-    glowRgb: "118, 103, 247",
+    id: "material-indigo",
+    name: "Material Indigo",
+    canvas: "#0B0C10",
+    card: "#151820",
+    accent: "#8B9BFF",
+    secondary: "#6F7DFB",
+    glowRgb: "139, 155, 255",
   },
   {
-    id: "amoled-lime",
-    name: "AMOLED Acid-Lime",
-    canvas: "#000000",
-    card: "#0B0B0F",
-    accent: "#C8F500",
-    secondary: "#A3E635",
-    glowRgb: "200, 245, 0",
-  },
-  {
-    id: "amoled-blue",
-    name: "AMOLED Neon Blue",
-    canvas: "#000000",
-    card: "#090D16",
-    accent: "#00D4FF",
+    id: "cobalt-glass",
+    name: "Cobalt Glass",
+    canvas: "#0A0D12",
+    card: "#141923",
+    accent: "#60A5FA",
     secondary: "#3B82F6",
-    glowRgb: "0, 212, 255",
+    glowRgb: "96, 165, 250",
   },
   {
-    id: "crimson-noir",
-    name: "Crimson Studio",
-    canvas: "#080507",
-    card: "#170E13",
-    accent: "#FF2E4C",
-    secondary: "#FF8A3D",
-    glowRgb: "255, 46, 76",
-  },
-  {
-    id: "monochrome",
-    name: "Monochrome Stealth",
-    canvas: "#000000",
-    card: "#101014",
-    accent: "#FFFFFF",
-    secondary: "#A1A1AA",
-    glowRgb: "255, 255, 255",
-  },
-  {
-    id: "nordic-slate",
-    name: "Nordic Slate",
-    canvas: "#11161D",
-    card: "#1B2431",
-    accent: "#38BDF8",
+    id: "sage-titanium",
+    name: "Sage Titanium",
+    canvas: "#0A0D0C",
+    card: "#141917",
+    accent: "#6EE7B7",
     secondary: "#34D399",
-    glowRgb: "56, 189, 248",
+    glowRgb: "110, 231, 183",
+  },
+  {
+    id: "soft-amethyst",
+    name: "Soft Amethyst",
+    canvas: "#0C0B10",
+    card: "#171520",
+    accent: "#B794F6",
+    secondary: "#9F7AEA",
+    glowRgb: "183, 148, 246",
+  },
+  {
+    id: "rose-quartz",
+    name: "Warm Rose Quartz",
+    canvas: "#0E0B0D",
+    card: "#1B1519",
+    accent: "#F48FB1",
+    secondary: "#E57399",
+    glowRgb: "244, 143, 177",
+  },
+  {
+    id: "monochrome-slate",
+    name: "Monochrome Slate",
+    canvas: "#0B0C0E",
+    card: "#15171C",
+    accent: "#E2E8F0",
+    secondary: "#94A3B8",
+    glowRgb: "226, 232, 240",
   },
 ];
 
+const LEGACY_THEME_MAP = {
+  obsidian: "material-indigo",
+  amoled: "sage-titanium",
+  "amoled-lime": "sage-titanium",
+  "amoled-blue": "cobalt-glass",
+  "nordic-slate": "cobalt-glass",
+  "crimson-noir": "rose-quartz",
+  monochrome: "monochrome-slate",
+};
+
 function getThemeDef(themeId) {
-  if (themeId === "amoled") return THEMES[1];
-  return THEMES.find((t) => t.id === themeId) || THEMES[0];
+  const key = String(themeId || "").trim().toLowerCase();
+  const mapped = LEGACY_THEME_MAP[key] || key;
+  return THEMES.find((t) => t.id === mapped) || THEMES[0];
 }
 
 const VIDEO_CONTAINERS = [
@@ -127,7 +138,8 @@ const state = {
     dynamic_glow: true,
     cursor_glow: true,
     animations_enabled: true,
-    theme: "obsidian",
+    jelly_ui_enabled: true,
+    theme: "material-indigo",
     glass_style: "frosted",
     duplicate_policy: "auto_rename",
     multi_download_enabled: true,
@@ -266,16 +278,19 @@ function toast(message, kind = "info", opts = null) {
     children.push(row);
   }
   const node = el("div", { className: `toast ${kind}` }, ...children);
-  stack.appendChild(node);
+  const wrap = el("div", { className: "toast-enter-wrap" }, node);
+  stack.appendChild(wrap);
+  if (kind === "success") {
+    requestAnimationFrame(() => triggerJellyBounce(node, 1.04, 0.96, 0.25, -0.3));
+  }
   const ttl = opts && opts.duration ? opts.duration : opts && opts.actions ? 5500 : 3400;
   setTimeout(() => {
     if (!isMotionEnabled()) {
-      node.remove();
+      wrap.remove();
       return;
     }
-    node.style.opacity = "0";
-    node.style.transform = "translateY(6px)";
-    setTimeout(() => node.remove(), 180);
+    wrap.classList.add("is-leaving");
+    setTimeout(() => wrap.remove(), 180);
   }, ttl);
 }
 
@@ -646,6 +661,238 @@ function isMotionEnabled() {
   return true;
 }
 
+function isJellyEnabled() {
+  if (document.documentElement.dataset.jelly === "off") return false;
+  if (state.settings.jelly_ui_enabled === false) return false;
+  return true;
+}
+
+function isJellyMotionActive() {
+  return isJellyEnabled() && isMotionEnabled();
+}
+
+// ── Damped Harmonic Spring Physics Engine (JellySpring, 0% idle CPU) ──────────
+const JellySpring = (() => {
+  const STIFFNESS = 420;
+  const DAMPING = 26; // ~7% crisp elastic overshoot, zero rubbery wobble
+  const EPS = 0.001;
+  const active = new Map();
+  let rafId = 0;
+  let lastNow = 0;
+
+  const publishStats = () => {
+    window.__jellyStats = {
+      activeCount: active.size,
+      loopRunning: rafId !== 0,
+      lastTick: lastNow,
+      stiffness: STIFFNESS,
+      damping: DAMPING,
+    };
+  };
+
+  const resetNode = (node) => {
+    if (!node || !node.style) return;
+    node.style.removeProperty("--sx");
+    node.style.removeProperty("--sy");
+    node.classList.remove("is-jelly-springing");
+  };
+
+  const tick = (now) => {
+    rafId = 0;
+    if (!isJellyMotionActive()) {
+      stopAll();
+      return;
+    }
+    const dt = Math.min(0.032, Math.max(0.001, (now - lastNow) / 1000 || 0.016));
+    lastNow = now;
+
+    for (const [node, s] of active) {
+      if (!node || !node.isConnected) {
+        active.delete(node);
+        continue;
+      }
+      if (s.held) {
+        s.sx += (s.tx - s.sx) * 0.44;
+        s.sy += (s.ty - s.sy) * 0.44;
+        node.style.setProperty("--sx", s.sx.toFixed(4));
+        node.style.setProperty("--sy", s.sy.toFixed(4));
+        continue;
+      }
+      const ax = -STIFFNESS * (s.sx - 1) - DAMPING * s.vx;
+      const ay = -STIFFNESS * (s.sy - 1) - DAMPING * s.vy;
+      s.vx += ax * dt;
+      s.vy += ay * dt;
+      s.sx += s.vx * dt;
+      s.sy += s.vy * dt;
+
+      if (
+        Math.abs(s.sx - 1) < EPS &&
+        Math.abs(s.sy - 1) < EPS &&
+        Math.abs(s.vx) < EPS &&
+        Math.abs(s.vy) < EPS
+      ) {
+        resetNode(node);
+        active.delete(node);
+      } else {
+        node.style.setProperty("--sx", s.sx.toFixed(4));
+        node.style.setProperty("--sy", s.sy.toFixed(4));
+      }
+    }
+
+    if (active.size > 0) {
+      rafId = requestAnimationFrame(tick);
+    }
+    publishStats();
+  };
+
+  const ensureLoop = () => {
+    if (!rafId && active.size > 0 && isJellyMotionActive()) {
+      lastNow = performance.now();
+      rafId = requestAnimationFrame(tick);
+      publishStats();
+    }
+  };
+
+  const clampScale = (v) => Math.max(0.95, Math.min(1.05, v));
+
+  const bounce = (node, startSx = 1.04, startSy = 0.96, velX = 0, velY = 0) => {
+    if (!node || !isJellyMotionActive()) return;
+    let s = active.get(node);
+    if (!s) {
+      s = { sx: 1, sy: 1, vx: 0, vy: 0, tx: 1, ty: 1, held: false };
+      active.set(node, s);
+    }
+    s.held = false;
+    s.sx = clampScale(startSx);
+    s.sy = clampScale(startSy);
+    s.vx = velX;
+    s.vy = velY;
+    node.classList.add("is-jelly-springing");
+    node.style.setProperty("--sx", s.sx.toFixed(4));
+    node.style.setProperty("--sy", s.sy.toFixed(4));
+    ensureLoop();
+  };
+
+  const hold = (node, targetSx = 1.04, targetSy = 0.96) => {
+    if (!node || !isJellyMotionActive()) return;
+    let s = active.get(node);
+    if (!s) {
+      s = { sx: 1, sy: 1, vx: 0, vy: 0, tx: clampScale(targetSx), ty: clampScale(targetSy), held: true };
+      active.set(node, s);
+    }
+    s.held = true;
+    s.tx = clampScale(targetSx);
+    s.ty = clampScale(targetSy);
+    s.vx = 0;
+    s.vy = 0;
+    node.classList.add("is-jelly-springing");
+    ensureLoop();
+  };
+
+  const release = (node, reboundSx = 0.985, reboundSy = 1.02, velX = 0.28, velY = -0.32) => {
+    if (!node) return;
+    const s = active.get(node);
+    if (!s) return;
+    if (!isJellyMotionActive()) {
+      resetNode(node);
+      active.delete(node);
+      publishStats();
+      return;
+    }
+    s.held = false;
+    s.sx = clampScale(reboundSx);
+    s.sy = clampScale(reboundSy);
+    s.vx = velX;
+    s.vy = velY;
+    ensureLoop();
+  };
+
+  const stopAll = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    for (const node of active.keys()) {
+      resetNode(node);
+    }
+    active.clear();
+    publishStats();
+  };
+
+  publishStats();
+  return { bounce, hold, release, stopAll, activeCount: () => active.size };
+})();
+
+function triggerJellyBounce(node, sx = 1.04, sy = 0.96, vx = 0, vy = 0) {
+  JellySpring.bounce(node, sx, sy, vx, vy);
+}
+
+function initJellyInteractions() {
+  const JELLY_PRESS_SEL = ".btn, .btn-icon, .folder-btn, .nav-item, .mode-pill, .seg-btn, .tab-btn, .chip, .preset-chip";
+  let pressedEl = null;
+
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.button !== 0 || !isJellyMotionActive()) return;
+      const target = e.target && e.target.closest ? e.target.closest(JELLY_PRESS_SEL) : null;
+      if (!target || target.disabled || target.classList.contains("is-busy")) return;
+      pressedEl = target;
+      JellySpring.hold(target, 1.04, 0.96);
+    },
+    { passive: true }
+  );
+
+  const handleRelease = () => {
+    if (!pressedEl) return;
+    const node = pressedEl;
+    pressedEl = null;
+    JellySpring.release(node, 0.985, 1.02, 0.28, -0.32);
+  };
+  window.addEventListener("pointerup", handleRelease, { passive: true });
+  window.addEventListener("pointercancel", handleRelease, { passive: true });
+
+  // Subtle jelly pop on hover enter for primary/action buttons
+  document.addEventListener(
+    "pointerenter",
+    (e) => {
+      if (!isJellyMotionActive()) return;
+      const btn = e.target && e.target.matches ? (e.target.matches(".btn, .folder-btn") ? e.target : null) : null;
+      if (!btn || btn.disabled || btn.classList.contains("is-busy")) return;
+      triggerJellyBounce(btn, 1.02, 0.985, 0.22, -0.18);
+    },
+    { passive: true, capture: true }
+  );
+
+  // Pointer-reactive lightweight specular glint on glossy buttons (--glint-x / --glint-y)
+  let glintRaf = 0;
+  let glintTarget = null;
+  let glintX = 0;
+  let glintY = 0;
+  document.addEventListener(
+    "pointermove",
+    (e) => {
+      if (!isJellyEnabled()) return;
+      const btn = e.target && e.target.closest ? e.target.closest(".btn") : null;
+      if (!btn || btn.disabled) return;
+      const r = btn.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      glintTarget = btn;
+      glintX = ((e.clientX - r.left) / r.width) * 100;
+      glintY = ((e.clientY - r.top) / r.height) * 100;
+      if (glintRaf) return;
+      glintRaf = requestAnimationFrame(() => {
+        glintRaf = 0;
+        if (glintTarget) {
+          glintTarget.style.setProperty("--glint-x", `${glintX.toFixed(1)}%`);
+          glintTarget.style.setProperty("--glint-y", `${glintY.toFixed(1)}%`);
+        }
+      });
+    },
+    { passive: true }
+  );
+}
+
 let lastTriggerPoint = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 document.addEventListener(
   "pointerdown",
@@ -680,6 +927,13 @@ function positionGlidePill(entry, instant = false) {
     pill.style.transition = "none";
   }
 
+  const lens = pill.querySelector(":scope > .pill-lens");
+  const hasPrev = typeof entry.lastX === "number" && typeof entry.lastY === "number";
+  const dx = hasPrev ? Math.abs(x - entry.lastX) : 0;
+  const dy = hasPrev ? Math.abs(y - entry.lastY) : 0;
+  entry.lastX = x;
+  entry.lastY = y;
+
   if (isVertical) {
     pill.style.height = `${aRect.height}px`;
     pill.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
@@ -689,6 +943,32 @@ function positionGlidePill(entry, instant = false) {
     const sx = aRect.width / baseW;
     const sy = aRect.height / baseH;
     pill.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scaleX(${sx.toFixed(4)}) scaleY(${sy.toFixed(4)})`;
+  }
+
+  // Velocity-stretched liquid jelly lens mid-flight + crisp spring settle on landing
+  if (!instant && pill.classList.contains("ready") && lens && isJellyMotionActive() && (dx > 8 || dy > 8)) {
+    if (entry.stretchTimer) clearTimeout(entry.stretchTimer);
+    if (isVertical) {
+      const syStretch = Math.min(1.14, 1.04 + dy / 720);
+      lens.style.setProperty("--pill-stretch-x", "0.97");
+      lens.style.setProperty("--pill-stretch-y", syStretch.toFixed(3));
+    } else {
+      const sxStretch = Math.min(1.15, 1.05 + dx / 600);
+      lens.style.setProperty("--pill-stretch-x", sxStretch.toFixed(3));
+      lens.style.setProperty("--pill-stretch-y", "0.95");
+    }
+    entry.stretchTimer = setTimeout(() => {
+      lens.style.setProperty("--pill-stretch-x", "1");
+      lens.style.setProperty("--pill-stretch-y", "1");
+      triggerJellyBounce(
+        lens,
+        isVertical ? 1.03 : 0.97,
+        isVertical ? 0.97 : 1.03,
+        isVertical ? 0.2 : -0.22,
+        isVertical ? -0.22 : 0.2
+      );
+      entry.stretchTimer = null;
+    }, 105);
   }
 
   pill.classList.remove("is-hidden");
@@ -704,9 +984,10 @@ function positionGlidePill(entry, instant = false) {
 
 function registerPillGlide(container, selector, pillClass, isVertical = false) {
   if (!container || container.querySelector(`:scope > .${pillClass}`)) return;
-  const pill = el("span", { className: pillClass, "aria-hidden": "true" });
+  const lens = el("span", { className: "pill-lens", "aria-hidden": "true" });
+  const pill = el("span", { className: pillClass, "aria-hidden": "true" }, lens);
   container.insertBefore(pill, container.firstChild);
-  const entry = { container, selector, pill, isVertical };
+  const entry = { container, selector, pill, isVertical, lastX: undefined, lastY: undefined, stretchTimer: null };
   pillEntries.push(entry);
   if (pillResizeObserver) pillResizeObserver.observe(container);
   positionGlidePill(entry, true);
@@ -876,6 +1157,9 @@ function triggerSwitchSquash(sw) {
     switchSquashTimers.delete(track);
   }, 210);
   switchSquashTimers.set(track, tid);
+  if (isJellyMotionActive()) {
+    triggerJellyBounce(track, 1.04, 0.96, 0.35, -0.3);
+  }
 }
 
 // 5. Origin-Aware Menus, Dropdowns & Modals
@@ -953,8 +1237,8 @@ function attachMagnetic(btn, maxPull = 3.5) {
 
   const flush = () => {
     rafId = 0;
-    btn.style.setProperty("--mag-x", `${targetX.toFixed(2)}px`);
-    btn.style.setProperty("--mag-y", `${targetY.toFixed(2)}px`);
+    btn.style.setProperty("--tx", `${targetX.toFixed(2)}px`);
+    btn.style.setProperty("--ty", `${targetY.toFixed(2)}px`);
   };
 
   btn.addEventListener("pointermove", (e) => {
@@ -985,8 +1269,8 @@ function attachMagnetic(btn, maxPull = 3.5) {
     targetX = 0;
     targetY = 0;
     btn.classList.remove("is-pulling");
-    btn.style.setProperty("--mag-x", "0px");
-    btn.style.setProperty("--mag-y", "0px");
+    btn.style.removeProperty("--tx");
+    btn.style.removeProperty("--ty");
   };
   btn.addEventListener("pointerleave", reset);
   btn.addEventListener("blur", reset);
@@ -1116,7 +1400,8 @@ function attachVelocityTilt(cardEl, maxDeg = 3.5) {
       curY = 0;
       tgtX = 0;
       tgtY = 0;
-      cardEl.style.transform = "";
+      cardEl.style.removeProperty("--rx");
+      cardEl.style.removeProperty("--ry");
       cardEl.classList.remove("is-tilting");
       return;
     }
@@ -1125,11 +1410,13 @@ function attachVelocityTilt(cardEl, maxDeg = 3.5) {
     if (!active && Math.abs(curX) < 0.03 && Math.abs(curY) < 0.03) {
       curX = 0;
       curY = 0;
-      cardEl.style.transform = "";
+      cardEl.style.removeProperty("--rx");
+      cardEl.style.removeProperty("--ry");
       cardEl.classList.remove("is-tilting");
       return;
     }
-    cardEl.style.transform = `perspective(900px) rotateX(${curX.toFixed(2)}deg) rotateY(${curY.toFixed(2)}deg) translateZ(0)`;
+    cardEl.style.setProperty("--rx", `${curX.toFixed(2)}deg`);
+    cardEl.style.setProperty("--ry", `${curY.toFixed(2)}deg`);
     rafId = requestAnimationFrame(step);
   };
 
@@ -1197,6 +1484,7 @@ function attachHoldToConfirm(btn, { holdMs = 650, idleLabel = null, holdLabel = 
       suppressNextClick = true;
       btn.classList.remove("is-holding");
       btn.classList.add("is-confirmed");
+      triggerJellyBounce(btn, 0.96, 1.04, 0.25, -0.35);
       setTimeout(() => {
         btn.classList.remove("is-confirmed");
         labelEl.textContent = originalText;
@@ -1240,6 +1528,8 @@ function attachHoldToConfirm(btn, { holdMs = 650, idleLabel = null, holdLabel = 
 function initKineticControls() {
   initAllPillGlides();
   initSearchExpand();
+  initJellyInteractions();
+  // Magnetic pull strictly on primary CTAs (not icon buttons or dense list rows)
   [
     "downloadBtn",
     "addQueueBtn",
@@ -1250,10 +1540,11 @@ function initKineticControls() {
     "toolPickFileBtn",
     "updateYtdlpBtn",
     "compactQueueBtn",
-    "retryScanBtn",
   ].forEach((id) => attachMagnetic($(id), 3.5));
 
+  // Velocity tilt + soft radial hover spotlight strictly on Preview Thumbnail & Media Tools bento cards (& grid library cards)
   attachVelocityTilt($("previewThumbWrap"), 3.5);
+  document.querySelectorAll(".tool-card").forEach((card) => attachVelocityTilt(card, 3.5));
 
   attachHoldToConfirm($("queueClearBtn"), {
     holdMs: 650,
@@ -1490,6 +1781,11 @@ function applySettingsUI() {
   document.body.classList.toggle("no-cursor-glow", !state.settings.cursor_glow);
   document.documentElement.dataset.animations =
     state.settings.animations_enabled === false ? "off" : "on";
+  document.documentElement.dataset.jelly =
+    state.settings.jelly_ui_enabled === false ? "off" : "on";
+  if (!isJellyMotionActive()) {
+    JellySpring.stopAll();
+  }
 
   document.querySelectorAll(".switch-input").forEach((sw) => {
     const key = sw.dataset.key;
@@ -1719,8 +2015,33 @@ function lockFormatDropdowns(msg) {
   });
 }
 
+function setPreviewThumb(url) {
+  const img = $("previewThumb");
+  const fb = $("previewThumbFallback");
+  if (!img || !fb) return;
+  const clean = String(url || "").trim();
+  if (!clean) {
+    img.removeAttribute("src");
+    img.classList.add("hidden");
+    fb.classList.remove("hidden");
+    return;
+  }
+  img.classList.add("hidden");
+  fb.classList.remove("hidden");
+  img.src = clean;
+}
+
+$("previewThumb").addEventListener("error", () => {
+  $("previewThumb").classList.add("hidden");
+  $("previewThumbFallback").classList.remove("hidden");
+  applyTheme();
+});
+
 // ── Dynamic Thumbnail Glow ────────────────────────────────────────────────────
 $("previewThumb").addEventListener("load", () => {
+  if (!$("previewThumb").getAttribute("src")) return;
+  $("previewThumb").classList.remove("hidden");
+  $("previewThumbFallback").classList.add("hidden");
   if (!state.settings.dynamic_glow) return;
   try {
     const canvas = document.createElement("canvas");
@@ -1770,6 +2091,7 @@ function handleUrlChange(rawUrl) {
     state.isScanning = false;
     hidePreviewSkeleton();
     $("previewCard").classList.add("hidden");
+    setPreviewThumb("");
     lockFormatDropdowns("Paste a media link to unlock qualities...");
     updateSlicerLimitsUI();
     updateDownloadButtons();
@@ -1799,7 +2121,7 @@ function handleUrlChange(rawUrl) {
       state.isFormatsReady = true;
       $("previewCard").classList.remove("hidden");
       triggerHandoffIn($("previewCard"));
-      $("previewThumb").src = info.thumbnail || "";
+      setPreviewThumb(info.thumbnail || "");
       $("previewTitle").textContent = info.title || "Media";
       $("previewChannel").textContent = info.channel || "";
       $("previewDuration").textContent = info.duration || "Ready";
@@ -2223,7 +2545,7 @@ function renderQueueSnapshot(snap) {
     if (!keepIds.has(id)) card.remove();
   });
 
-  filtered.forEach((item) => {
+  filtered.forEach((item, idx) => {
     const id = String(item.id);
     const pct = Math.min(100, Math.max(0, Number(item.percent || 0)));
     const { isActive, badgeClass, barClass } = getQueueBadgeMeta(item);
@@ -2237,9 +2559,11 @@ function renderQueueSnapshot(snap) {
       : "";
 
     let extraBadgeAnim = "";
+    let justCompleted = false;
     if (item.status === "completed" && !state.completedPopIds.has(id)) {
       state.completedPopIds.add(id);
       extraBadgeAnim = " badge-pop-done";
+      justCompleted = true;
     } else if (item.status === "failed" && !state.failedPopIds.has(id)) {
       state.failedPopIds.add(id);
       extraBadgeAnim = " badge-pop-fail";
@@ -2256,11 +2580,15 @@ function renderQueueSnapshot(snap) {
       if (badgeEl) {
         badgeEl.textContent = item.status.toUpperCase();
         badgeEl.className = `badge ${badgeClass}${extraBadgeAnim}`;
+        if (justCompleted) triggerJellyBounce(badgeEl, 1.04, 0.96, 0.3, -0.25);
       }
       const fillEl = existing.querySelector(".progress-fill");
       if (fillEl) {
         fillEl.className = `progress-fill ${barClass}${isActive ? " active-pulse" : ""}`;
         setProgressScale(fillEl, pct);
+        if (justCompleted && fillEl.parentElement) {
+          triggerJellyBounce(fillEl.parentElement, 1.01, 1.04, 0.05, -0.25);
+        }
       }
       const statSpans = existing.querySelectorAll(".q-stats span");
       if (statSpans[0]) statSpans[0].textContent = statsLeft;
@@ -2291,13 +2619,22 @@ function renderQueueSnapshot(snap) {
     const isNew = !state.seenQueueIds.has(id);
     state.seenQueueIds.add(id);
     const thumbNode = item.thumbnail
-      ? el("img", { className: "q-thumb", src: item.thumbnail, alt: "" })
-      : el("div", { className: "q-thumb", text: (item.mode || "MEDIA").toUpperCase() });
+      ? el("img", {
+          className: "q-thumb",
+          src: item.thumbnail,
+          alt: "",
+          onError: (ev) => {
+            const fb = el("div", { className: "q-thumb q-thumb-fallback", text: (item.mode || "MEDIA").toUpperCase() });
+            ev.currentTarget.replaceWith(fb);
+          },
+        })
+      : el("div", { className: "q-thumb q-thumb-fallback", text: (item.mode || "MEDIA").toUpperCase() });
 
     const card = el(
       "article",
       {
         className: `card q-card${item.status === "failed" ? " failed" : ""}${isNew ? " card-enter" : ""}`,
+        style: isNew ? `--stagger-idx:${Math.min(idx, 8)}` : "",
         dataset: { qid: id, actionsSig },
       },
       thumbNode,
@@ -2474,7 +2811,7 @@ function renderLibrary() {
     return;
   }
 
-  state.libItems.forEach((f) => {
+  state.libItems.forEach((f, idx) => {
     const badges = el(
       "div",
       { className: "badge-row" },
@@ -2582,7 +2919,10 @@ function renderLibrary() {
       container.appendChild(
         el(
           "div",
-          { className: `lib-card-row${isNew ? " card-enter" : ""}` },
+          {
+            className: `lib-card-row${isNew ? " card-enter" : ""}`,
+            style: isNew ? `--stagger-idx:${Math.min(idx, 8)}` : "",
+          },
           el(
             "div",
             { className: "recent-tile-info" },
@@ -2595,13 +2935,22 @@ function renderLibrary() {
     } else {
       const cardEl = el(
         "div",
-        { className: `lib-card${isNew ? " card-enter" : ""}` },
+        { className: "lib-card" },
         el("div", { className: "lib-title", text: f.title || f.filename }),
         badges,
         actions
       );
       attachVelocityTilt(cardEl, 3.5);
-      container.appendChild(cardEl);
+      // Entrance animation runs strictly on the outer wrapper so it never fights inner tilt transforms
+      const wrap = el(
+        "div",
+        {
+          className: isNew ? "card-enter-wrap" : "",
+          style: isNew ? `--stagger-idx:${Math.min(idx, 8)}` : "",
+        },
+        cardEl
+      );
+      container.appendChild(wrap);
     }
   });
 }
@@ -2768,7 +3117,7 @@ async function refreshHealth(force = false) {
   if (!h) return;
   state.nvencAvailable = Boolean(h.nvenc);
   $("nvencBadge").textContent = h.nvenc ? "h264_nvenc Available" : "CPU / Stream Copy";
-  $("nvencBadge").className = `badge mono ${h.nvenc ? "badge-teal" : "badge-neutral"}`;
+  $("nvencBadge").className = `badge ${h.nvenc ? "badge-primary" : "badge-neutral"}`;
   $("convertNvenc").disabled = !h.nvenc;
   if (!h.nvenc) $("convertNvenc").checked = false;
 
@@ -3260,6 +3609,11 @@ function bindEvents() {
       if (key === "always_on_top" && api()) api().set_always_on_top(sw.checked);
       if (key === "animations_enabled") {
         document.documentElement.dataset.animations = sw.checked ? "on" : "off";
+        if (!sw.checked) JellySpring.stopAll();
+      }
+      if (key === "jelly_ui_enabled") {
+        document.documentElement.dataset.jelly = sw.checked ? "on" : "off";
+        if (!sw.checked) JellySpring.stopAll();
       }
       triggerSwitchSquash(sw);
       updateSetting({ [key]: sw.checked });

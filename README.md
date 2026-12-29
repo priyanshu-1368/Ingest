@@ -7,12 +7,12 @@
 **Local-first cross-platform desktop media pipeline & YouTube downloader.**
 Built for Windows 11 & Linux with zero accounts, zero telemetry, and zero external CDNs.
 
-[![Latest Release](https://img.shields.io/github/v/release/priyanshu-1368/Ingest?style=flat-square&color=c8f500&labelColor=0b0d12)](https://github.com/priyanshu-1368/Ingest/releases/latest)
-[![Platform](https://img.shields.io/badge/platform-Windows%2011%20%7C%20Linux-35c9b0?style=flat-square&labelColor=0b0d12)](#downloads--installation)
-[![Stack](https://img.shields.io/badge/stack-Python%20%7C%20pywebview%20%7C%20yt--dlp%20%7C%20FFmpeg-7667f7?style=flat-square&labelColor=0b0d12)](#build-from-source)
-[![Privacy](https://img.shields.io/badge/privacy-100%25%20local--only-35c98a?style=flat-square&labelColor=0b0d12)](#strict-local-only-privacy)
+[![Latest Release](https://img.shields.io/github/v/release/priyanshu-1368/Ingest?style=flat-square&color=8b9bff&labelColor=0b0c10)](https://github.com/priyanshu-1368/Ingest/releases/tag/v1.2.0)
+[![Platform](https://img.shields.io/badge/platform-Windows%2011%20%7C%20Linux-6ee7b7?style=flat-square&labelColor=0b0c10)](#downloads--installation)
+[![Stack](https://img.shields.io/badge/stack-Python%20%7C%20pywebview%20%7C%20yt--dlp%20%7C%20FFmpeg-60a5fa?style=flat-square&labelColor=0b0c10)](#build-from-source)
+[![Privacy](https://img.shields.io/badge/privacy-100%25%20local--only-5fd3a4?style=flat-square&labelColor=0b0c10)](#strict-local-only-privacy)
 
-[Download Latest Release](https://github.com/priyanshu-1368/Ingest/releases/latest) · [Features](#features) · [Screenshots](#screenshots) · [Build from Source](#build-from-source)
+[Download v1.2.0](https://github.com/priyanshu-1368/Ingest/releases/tag/v1.2.0) · [Features](#features) · [Screenshots](#screenshots) · [Build from Source](#build-from-source)
 
 </div>
 
@@ -27,12 +27,12 @@ Built for Windows 11 & Linux with zero accounts, zero telemetry, and zero extern
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/queue.png" alt="Ingest Queue view showing simultaneous multi-video downloads and live throughput sparkline" width="100%" />
-      <p align="center"><sub><b>Simultaneous Queue &amp; Batch</b> — parallel downloads with GPU <code>scaleX()</code> progress &amp; live sparkline</sub></p>
+      <img src="docs/screenshots/queue.png" alt="Ingest Queue view showing compact KPI strip, simultaneous multi-video downloads, and live throughput sparkline" width="100%" />
+      <p align="center"><sub><b>Simultaneous Queue &amp; Batch</b> — compact KPI strip, parallel downloads &amp; live sparkline</sub></p>
     </td>
     <td width="50%">
-      <img src="docs/screenshots/library-settings.png" alt="Ingest Settings view showing UI Animations toggle, Concurrency & Speed controls, and Engine Health" width="100%" />
-      <p align="center"><sub><b>Settings &amp; Engine Health</b> — animations toggle, concurrency controls &amp; local tool diagnostics</sub></p>
+      <img src="docs/screenshots/library-settings.png" alt="Ingest Settings view showing 6 Material 3 Studio Theme presets, UI Animations toggle, and Liquid Jelly UI & Physics toggle" width="100%" />
+      <p align="center"><sub><b>Settings &amp; Themes</b> — 6 Material 3 tonal presets, animations &amp; Liquid Jelly toggles</sub></p>
     </td>
   </tr>
 </table>
@@ -45,19 +45,20 @@ Built for Windows 11 & Linux with zero accounts, zero telemetry, and zero extern
 - **Parallel Fragment Downloads:** Configurable `2 / 4 / 8 / 16` concurrent fragment connections per video (`yt-dlp --concurrent-fragments`), IPv4 routing option, smart `cookies.txt` auto-fallback (`Auto / Always / Off`), and automatic `yt-dlp` cache preservation.
 - **Precision Clip Slicer & Editor Workflow:** Auto-colon timestamp masking (`MM:SS` / `HH:MM:SS`) strictly capped to video length, Two-Tier FFmpeg slicing (fast keyframe copy or opt-in exact re-encode), SponsorBlock auto-cut, Studio Audio Prep (`48 kHz WAV`, `-14 LUFS`), and one-click **Copy File (`Ctrl+V`)** for Premiere Pro / After Effects.
 - **Auto-Pruning Media Library & FFmpeg Tools:** SQLite FTS5 instant search, duplicate finder, and automatic removal of files deleted from disk — with unplugged-drive guards on both Windows drive letters and Linux `/media` / `/run/media` / `/mnt` mounts. Includes Lossless Trim, Studio Audio Prep, Video-to-GIF, Frame Grab, and Quick Remux/Convert.
-- **6 Studio Themes & Kinetic UI Motion System (`v1.1.0`):** Instant-switch CSS variable palettes (including **AMOLED Acid-Lime** and **Stitch Obsidian**), frosted glass or solid matte toggle, and 9 GPU-only tactile interactions — floating **Tab Pill Glide**, **Search Expand + Auto-Focus** (`/`), **Skeleton Handoff** (`translateX` shimmer), **Toggle Squash + Spring**, **Origin-Aware Dropdowns & Modals**, **Magnetic CTAs**, **In-Place Button-to-Progress**, **Velocity Tilt** on preview/library cards, and **Hold-to-Confirm (`~650ms`)** on destructive actions — plus a live **UI Animations & Transitions** toggle and full `prefers-reduced-motion: reduce` support.
+- **Material 3 Tonal Dark & 6 Studio Theme Presets (`v1.2.0`):** Calm single-hairline tonal dark elevation (`#0B0C10` canvas → `#232836` Surface 3) with consistent active theme across every view — **Material Indigo** (`#8B9BFF` default), **Cobalt Glass** (`#60A5FA`), **Sage Titanium** (`#6EE7B7`), **Soft Amethyst** (`#B794F6`), **Warm Rose Quartz** (`#F48FB1`), and **Monochrome Slate** (`#E2E8F0`) — with automatic legacy preset migration, frosted glass or solid matte toggle, and native geometric sans + `tabular-nums` monospace strictly on numeric metrics.
+- **Unified Liquid Jelly Spring Physics & 9 Kinetic Interactions:** Composed `--tx`/`--ty`/`--rx`/`--ry`/`--sx`/`--sy` transforms with wrapper-separated entrance animations, auto-sleeping damped spring physics (`stiffness: 420, damping: 26`, press squish `1.04 / 0.96`), elastic stretch-glide nav/tab pills, **Search Expand** (`/`), **Skeleton Handoff**, **Toggle Squash + Spring**, **Origin-Aware Dropdowns & Modals**, **Magnetic CTAs**, **In-Place Button-to-Progress**, **Velocity Tilt** (preview/library/tools cards), animated SVG checkbox draw, and **`650ms` Hold-to-Confirm** — controlled by live **UI Animations & Transitions** and **Liquid Jelly UI & Physics** toggles plus full `prefers-reduced-motion: reduce` support.
 - **Strict Local-Only Privacy:** Zero user accounts, zero analytics/telemetry, zero external CDNs, safe `shell=False` subprocess execution, redacted rotating logs (`logs/ingest.log`), and automatic pre-deploy backup & rollback on Windows portable updates.
 
 ---
 
 ## Downloads & Installation
 
-Grab the latest verified release from **[GitHub Releases](https://github.com/priyanshu-1368/Ingest/releases/latest)** and verify checksums against `SHA256SUMS.txt`.
+Grab **`v1.2.0`** from **[GitHub Releases](https://github.com/priyanshu-1368/Ingest/releases/tag/v1.2.0)** and verify checksums against `SHA256SUMS.txt`.
 
 | Platform | Package | Install / Run |
 |---|---|---|
 | **Windows 11 (x64)** | `Ingest-Windows-x64-Portable.zip` | Extract anywhere and launch `Ingest\Ingest.exe` (portable data stays beside the exe; falls back to `%LOCALAPPDATA%\Ingest` if read-only). |
-| **Ubuntu / Debian (x64)** | `ingest_<ver>_amd64.deb` | `sudo apt install ./ingest_<ver>_amd64.deb` (installs to `/opt/ingest`, symlink `/usr/bin/ingest`, data in `~/.local/share/Ingest`). |
+| **Ubuntu / Debian (x64)** | `ingest_1.2.0_amd64.deb` | `sudo apt install ./ingest_1.2.0_amd64.deb` (installs to `/opt/ingest`, symlink `/usr/bin/ingest`, data in `~/.local/share/Ingest`). |
 | **Linux Portable (x64)** | `Ingest-Linux-x64-Portable.zip` | `unzip Ingest-Linux-x64-Portable.zip && ./Ingest/Ingest` (run `./Ingest/install_desktop.sh` to add a launcher icon). |
 | **Checksums** | `SHA256SUMS.txt` | Verify integrity with `sha256sum -c SHA256SUMS.txt` (or `Get-FileHash`). |
 
@@ -117,5 +118,5 @@ powershell -ExecutionPolicy Bypass -File .\packaging\build_portable.ps1
 # Linux portable .zip + Debian/Ubuntu .deb
 python3 -m pip install -r packaging/requirements-dev.txt
 bash packaging/build_linux.sh              # add --bundle-tools to copy standalone binaries
-bash packaging/build_deb.sh 1.1.0          # outputs dist/ingest_1.1.0_amd64.deb
+bash packaging/build_deb.sh 1.2.0          # outputs dist/ingest_1.2.0_amd64.deb
 ```

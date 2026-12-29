@@ -250,7 +250,7 @@ class TestDatabaseAndQueue(unittest.TestCase):
         self.assertFalse(s["auto_clipboard"])
         self.assertTrue(s["use_cookies"])
         self.assertEqual(s["cookies_mode"], "auto")
-        self.assertEqual(s["theme"], "obsidian")
+        self.assertEqual(s["theme"], "material-indigo")
         self.assertTrue(s["multi_download_enabled"])
         self.assertEqual(s["max_concurrent_downloads"], 2)
         self.assertEqual(s["max_concurrent"], 2)
@@ -280,19 +280,25 @@ class TestDatabaseAndQueue(unittest.TestCase):
             self.assertEqual(self.db.get_meta("theme"), tid)
             self.assertEqual(get_theme_canvas_color(tid), hex_bg)
 
-        # Legacy alias migration
-        self.assertEqual(normalize_theme("amoled"), "amoled-lime")
+        # Legacy alias migration to Material 3 tonal presets
+        self.assertEqual(normalize_theme("obsidian"), "material-indigo")
+        self.assertEqual(normalize_theme("amoled"), "sage-titanium")
+        self.assertEqual(normalize_theme("amoled-lime"), "sage-titanium")
+        self.assertEqual(normalize_theme("amoled-blue"), "cobalt-glass")
+        self.assertEqual(normalize_theme("nordic-slate"), "cobalt-glass")
+        self.assertEqual(normalize_theme("crimson-noir"), "rose-quartz")
+        self.assertEqual(normalize_theme("monochrome"), "monochrome-slate")
 
-        # Invalid/corrupted theme keys in settings.json fall back safely to "obsidian"
+        # Invalid/corrupted theme keys in settings.json fall back safely to "material-indigo"
         self.settings_file.write_text(json.dumps({"theme": "corrupted-xyz-99"}), encoding="utf-8")
         reloaded = IngestEngine(self.settings_file, self.db, self.logger, cookies_path=self.fake_cookies)
-        self.assertEqual(reloaded.get_settings()["theme"], "obsidian")
-        self.assertEqual(self.db.get_meta("theme"), "obsidian")
+        self.assertEqual(reloaded.get_settings()["theme"], "material-indigo")
+        self.assertEqual(self.db.get_meta("theme"), "material-indigo")
 
         # Invalid save_settings patch also falls back safely
         patched = reloaded.save_settings({"theme": "__invalid__"})
-        self.assertEqual(patched["theme"], "obsidian")
-        self.assertEqual(get_theme_canvas_color("nonexistent"), "#0B0D12")
+        self.assertEqual(patched["theme"], "material-indigo")
+        self.assertEqual(get_theme_canvas_color("nonexistent"), "#0B0C10")
 
     def test_build_command_single_o_and_cookies(self) -> None:
         self.engine.save_settings({"speed_limit_kbps": 2048, "cookies_mode": "auto"})
@@ -1721,9 +1727,10 @@ class TestDatabaseAndQueue(unittest.TestCase):
         self.assertIn("function openModal(", js)
         self.assertIn("function closeModal(", js)
 
-        # 6. Magnetic Tactile Buttons
+        # 6. Magnetic Tactile Buttons (unified composed --tx / --ty vars)
         self.assertIn(".btn-magnetic", css)
-        self.assertIn("--mag-x", css)
+        self.assertIn("--tx", css)
+        self.assertIn("--ty", css)
         self.assertIn("attachMagnetic", js)
 
         # 7. Button to Progress
@@ -1732,9 +1739,11 @@ class TestDatabaseAndQueue(unittest.TestCase):
         self.assertIn("setBtnBusy", js)
         self.assertIn("setBtnFeedback", js)
 
-        # 8. Velocity Tilt (Preview thumbnail & grid library cards ONLY)
+        # 8. Velocity Tilt (Preview thumbnail, grid library cards & tool cards via --rx / --ry)
         self.assertIn('id="previewThumbWrap"', html)
-        self.assertIn("perspective(900px)", js)
+        self.assertIn("perspective(900px)", css)
+        self.assertIn("--rx", css)
+        self.assertIn("--ry", css)
         self.assertIn("attachVelocityTilt", js)
 
         # 9. Hold to Confirm (destructive buttons only, no native confirm() on library delete)
@@ -1748,6 +1757,87 @@ class TestDatabaseAndQueue(unittest.TestCase):
             self.assertNotIn(bad, html)
             self.assertNotIn(bad, js)
             self.assertNotIn(bad, css)
+
+    def test_v120_jelly_ui_setting_physics_and_view_moods(self) -> None:
+        # Default True
+        self.assertTrue(self.engine.get_settings()["jelly_ui_enabled"])
+
+        # Persists False and reloads cleanly
+        saved = self.engine.save_settings({"jelly_ui_enabled": False})
+        self.assertFalse(saved["jelly_ui_enabled"])
+        reloaded = IngestEngine(self.settings_file, self.db, self.logger, cookies_path=self.fake_cookies)
+        self.assertFalse(reloaded.get_settings()["jelly_ui_enabled"])
+
+        # Backward-compatibility with legacy settings.json lacking jelly_ui_enabled
+        self.settings_file.write_text(json.dumps({"auto_clipboard": True}), encoding="utf-8")
+        legacy = IngestEngine(self.settings_file, self.db, self.logger, cookies_path=self.fake_cookies)
+        self.assertTrue(legacy.get_settings()["jelly_ui_enabled"])
+
+        # HTML / CSS / JS hooks
+        ui_dir = Path(__file__).resolve().parent.parent / "ui"
+        css = (ui_dir / "style.css").read_text(encoding="utf-8")
+        js = (ui_dir / "app.js").read_text(encoding="utf-8")
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+
+        self.assertIn('data-jelly="on"', html)
+        self.assertIn('data-key="jelly_ui_enabled"', html)
+        self.assertIn('data-theme="material-indigo"', html)
+
+        self.assertIn(':root[data-jelly="on"]', css)
+        self.assertIn(".pill-lens", css)
+        self.assertIn("--sx", css)
+        self.assertIn("--sy", css)
+        self.assertIn("card-enter-wrap", css)
+        self.assertIn("toast-enter-wrap", css)
+        self.assertIn("stroke-dashoffset", css)
+        self.assertIn("setting-row-controls", html)
+        self.assertIn("check-box", html)
+        self.assertIn("STIFFNESS = 420", js)
+        self.assertIn("DAMPING = 26", js)
+        self.assertIn(':root[data-jelly="on"][data-animations="off"]', css)
+        self.assertIn("prefers-reduced-motion: reduce", css)
+        self.assertNotIn("background-position:", css)
+
+        # Phase 1: unified Material 3 tonal dark theme (NO per-tab body[data-view] color switching)
+        self.assertNotIn("body[data-view=", css)
+        self.assertNotIn("document.body.dataset.view", js)
+        for theme_id, accent_hex in (
+            ("material-indigo", "#8b9bff"),
+            ("cobalt-glass", "#60a5fa"),
+            ("sage-titanium", "#6ee7b7"),
+            ("soft-amethyst", "#b794f6"),
+            ("rose-quartz", "#f48fb1"),
+            ("monochrome-slate", "#e2e8f0"),
+        ):
+            self.assertIn(f'data-theme="{theme_id}"', css)
+            self.assertIn(accent_hex, css)
+
+        # Phase 1: typography & visual bugfixes
+        self.assertIn("Segoe UI Variable Display", css)
+        self.assertIn("Cascadia Code", css)
+        self.assertNotIn("Source Code Pro", css)
+        self.assertIn('id="previewThumbFallback"', html)
+        self.assertIn("kpi-strip", html)
+        self.assertIn("lib-toolbar-right", html)
+        self.assertIn("grid-column: 1 / -1", css)
+        self.assertIn("stroke-dasharray", css)
+
+        for sym in (
+            "const JellySpring",
+            "function triggerJellyBounce",
+            "function isJellyMotionActive()",
+            "dataset.jelly",
+            "JellySpring.stopAll()",
+            "--pill-stretch-x",
+            "--pill-stretch-y",
+            "setPreviewThumb",
+        ):
+            self.assertIn(sym, js)
+
+        # Zero external jelly libraries / CDNs
+        for bad in ("jelly-ui", "jelly-org", "webgl", "three.min.js"):
+            self.assertNotIn(bad, html.lower())
+            self.assertNotIn(bad, js.lower())
 
     def test_batch_enqueue_playlist_detection_and_duplicate_counts(self) -> None:
         qm = QueueManager(self.db, self.engine, self.logger, recover_on_init=False)

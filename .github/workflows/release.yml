@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to publish (e.g. v1.0.1)"
+        description: "Release tag to publish (e.g. v1.2.0)"
         required: false
-        default: "v1.0.1"
+        default: "v1.2.0"
 
 permissions:
   contents: write
@@ -28,7 +28,7 @@ jobs:
           else
             TAG="${GITHUB_REF_NAME}"
           fi
-          if [[ -z "${TAG}" ]]; then TAG="v1.0.1"; fi
+          if [[ -z "${TAG}" ]]; then TAG="v1.2.0"; fi
           VERSION="${TAG#v}"
           echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
           echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
@@ -163,10 +163,11 @@ jobs:
           No accounts, no telemetry, no external CDNs.
 
           ### Highlights
-          - Fluid GPU-composited UI transitions (`transform` / `opacity`), `scaleX()` progress bars, and live **UI Animations & Transitions** toggle in Settings (plus full `prefers-reduced-motion` zero-motion compliance).
-          - Simultaneous multi-video queue & batch downloads + configurable parallel fragment downloads.
-          - Auto-pruning Media Library (unplugged-drive safe) + automatic pre-deploy backup & rollback on Windows portable updates.
-          - Symlink & permission-safe **Linux Portable `.zip`** (replaces legacy `.tar.gz`).
+          - **Material 3 Tonal Dark redesign:** Calm single-hairline tonal elevation (`#0B0C10` canvas → `#232836` Surface 3), native geometric sans + `tabular-nums` monospace strictly on numeric metrics, **Material Indigo (`#8B9BFF`) default** across every view, and **6 refined Studio Theme presets** (Material Indigo, Cobalt Glass, Sage Titanium, Soft Amethyst, Warm Rose Quartz, Monochrome Slate) with legacy preset migration.
+          - **Unified Liquid Jelly Spring Physics & 9 Kinetic Interactions:** Composed `--tx`/`--ty`/`--rx`/`--ry`/`--sx`/`--sy` transforms with wrapper-separated entrance animations (zero transform fighting), crisp auto-sleeping spring physics (`stiffness: 420, damping: 26`, press squish capped at `1.04 / 0.96`), elastic stretch-glide nav/tab pills, frosted glass modals/dropdowns/toasts, scoped magnetic CTAs & velocity tilt, animated SVG checkbox draw, search expand (`/`), skeleton handoff, and `650ms` Hold-to-Confirm.
+          - **De-cluttered Layout & Fixes:** Broken-thumbnail fallback across Downloader & Queue, compact horizontal Queue KPI strip, balanced single-row Media Library toolbar with full-width empty state, crisp `Run Tool` contrast & balanced 5 bento tool cards, uniform `38px` sidebar pills, and right-aligned Settings concurrency toggles.
+          - **Settings Toggles & Zero-Motion Safety:** Live **UI Animations & Transitions** and **Liquid Jelly UI & Physics** switches under Settings → Appearance (plus full `prefers-reduced-motion: reduce` compliance).
+          - Simultaneous multi-video queue & batch downloads, parallel fragment downloads, auto-pruning Media Library (unplugged-drive safe), and automatic pre-deploy backup & rollback on Windows portable updates.
 
           ### Downloads
           - **Windows Portable:** `Ingest-Windows-x64-Portable.zip` — extract anywhere and launch `Ingest\Ingest.exe`.

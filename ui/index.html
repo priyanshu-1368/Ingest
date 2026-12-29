@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="en" data-theme="obsidian" data-glass="frosted" data-animations="on">
+<html lang="en" data-theme="material-indigo" data-glass="frosted" data-animations="on" data-jelly="on">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -35,7 +35,7 @@
       <button id="compactQueueBtn" class="btn btn-primary btn-sm">Queue</button>
     </div>
     <div class="compact-foot">
-      <span id="compactStatus" class="mono muted-text">Engine ready</span>
+      <span id="compactStatus" class="muted-text">Engine ready</span>
     </div>
   </div>
 
@@ -205,7 +205,10 @@
           </div>
           <div id="previewCard" class="card preview-card reactive-surface hidden">
             <div id="previewThumbWrap" class="preview-thumb-wrap tilt-card">
-              <img id="previewThumb" crossorigin="anonymous" src="" alt="" />
+              <div id="previewThumbFallback" class="thumb-fallback" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polygon points="10 9 15 12 10 15 10 9"/></svg>
+              </div>
+              <img id="previewThumb" crossorigin="anonymous" src="" alt="" class="hidden" />
               <span class="tilt-sheen" aria-hidden="true"></span>
             </div>
             <div class="preview-meta">
@@ -376,24 +379,26 @@
             </div>
           </div>
 
-          <!-- KPI + Live Speed Sparkline -->
+          <!-- Compact KPI Strip + Live Speed Sparkline -->
           <div class="queue-telemetry">
-            <div class="kpi-card card">
-              <span class="field-label">ACTIVE</span>
-              <strong id="qStatActive" class="kpi-val mono">0</strong>
-            </div>
-            <div class="kpi-card card">
-              <span class="field-label">QUEUED</span>
-              <strong id="qStatQueued" class="kpi-val mono">0</strong>
-            </div>
-            <div class="kpi-card card">
-              <span class="field-label">COMPLETED</span>
-              <strong id="qStatDone" class="kpi-val mono">0</strong>
+            <div class="card kpi-strip" aria-label="Queue metrics">
+              <div class="kpi-item">
+                <span class="field-label">ACTIVE</span>
+                <strong id="qStatActive" class="kpi-val mono">0</strong>
+              </div>
+              <div class="kpi-item">
+                <span class="field-label">QUEUED</span>
+                <strong id="qStatQueued" class="kpi-val mono">0</strong>
+              </div>
+              <div class="kpi-item">
+                <span class="field-label">COMPLETED</span>
+                <strong id="qStatDone" class="kpi-val mono">0</strong>
+              </div>
             </div>
             <div class="card spark-card">
               <div class="spark-head">
                 <span class="field-label">LIVE THROUGHPUT</span>
-                <span id="qStatSpeed" class="mono accent-teal-text">0 B/s</span>
+                <span id="qStatSpeed" class="mono accent-text">0 B/s</span>
               </div>
               <svg id="speedSparkline" class="sparkline" viewBox="0 0 240 44" preserveAspectRatio="none" aria-label="Download speed graph">
                 <path id="sparkArea" class="spark-area" d=""></path>
@@ -439,6 +444,7 @@
               <input id="plMaxMinInput" class="text-input mono pl-dur-input" type="number" min="0" placeholder="Max min" />
               <label class="inline-check">
                 <input id="plNumberingCheck" type="checkbox" checked />
+                <span class="check-box" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M2.6 7.3 L5.6 10.3 L11.4 3.8"/></svg></span>
                 <span>01 - Title</span>
               </label>
             </div>
@@ -472,7 +478,7 @@
           <div class="page-head">
             <div>
               <h1>Media Library</h1>
-              <p id="libSummary" class="subtitle mono">0 local items</p>
+              <p id="libSummary" class="subtitle">0 local items</p>
             </div>
             <div class="head-actions">
               <button id="libScanBtn" class="btn btn-ghost btn-sm" type="button">Scan Folder</button>
@@ -508,16 +514,18 @@
                 <button id="libSearchClearBtn" class="search-clear-btn" type="button" aria-label="Clear search" title="Clear search">×</button>
               </div>
             </div>
-            <div class="custom-dd dd-inline" id="libSortDropdown">
-              <button type="button" class="dd-trigger dd-compact" id="libSortTrigger">
-                <span class="dd-label">Recent</span>
-                <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
-              </button>
-              <div class="dd-menu hidden" id="libSortMenu"></div>
-            </div>
-            <div class="seg-control">
-              <button class="seg-btn active" id="libGridBtn" type="button" title="Grid view">Grid</button>
-              <button class="seg-btn" id="libListBtn" type="button" title="List view">List</button>
+            <div class="lib-toolbar-right">
+              <div class="custom-dd dd-inline" id="libSortDropdown">
+                <button type="button" class="dd-trigger dd-compact" id="libSortTrigger">
+                  <span class="dd-label">Recent</span>
+                  <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="dd-menu hidden" id="libSortMenu"></div>
+              </div>
+              <div class="seg-control">
+                <button class="seg-btn active" id="libGridBtn" type="button" title="Grid view">Grid</button>
+                <button class="seg-btn" id="libListBtn" type="button" title="List view">List</button>
+              </div>
             </div>
           </div>
 
@@ -542,14 +550,14 @@
               <h1>Media Tools</h1>
               <p class="subtitle">Lightweight local FFmpeg utilities with temp staging and atomic rename.</p>
             </div>
-            <span id="nvencBadge" class="badge badge-neutral mono">CPU / Stream Copy</span>
+            <span id="nvencBadge" class="badge badge-neutral">CPU / Stream Copy</span>
           </div>
 
           <!-- Source Picker -->
           <div class="card tools-source">
             <div class="tools-src-info">
               <strong id="toolSourceName">No file selected</strong>
-              <span id="toolSourceMeta" class="mono muted-text">Browse a local media file or send one from Media Library</span>
+              <span id="toolSourceMeta" class="muted-text">Browse a local media file or send one from Media Library</span>
             </div>
             <button id="toolPickFileBtn" class="btn btn-primary btn-sm" type="button">Select Media File</button>
           </div>
@@ -565,7 +573,7 @@
             </button>
 
             <button class="tool-card card" data-tool="studio_audio" type="button">
-              <div class="tool-icon teal">
+              <div class="tool-icon">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
               </div>
               <h3>Studio Audio Prep</h3>
@@ -573,7 +581,7 @@
             </button>
 
             <button class="tool-card card" data-tool="gif" type="button">
-              <div class="tool-icon warn">
+              <div class="tool-icon">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
               </div>
               <h3>Video to GIF</h3>
@@ -581,7 +589,7 @@
             </button>
 
             <button class="tool-card card" data-tool="frame" type="button">
-              <div class="tool-icon teal">
+              <div class="tool-icon">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
               </div>
               <h3>Frame Grab</h3>
@@ -611,6 +619,7 @@
                 </label>
                 <label class="inline-check">
                   <input id="trimAccurate" type="checkbox" />
+                  <span class="check-box" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M2.6 7.3 L5.6 10.3 L11.4 3.8"/></svg></span>
                   <span>Keyframe-accurate re-encode</span>
                 </label>
               </div>
@@ -668,10 +677,12 @@
                 </div>
                 <label class="inline-check">
                   <input id="convertReencode" type="checkbox" />
+                  <span class="check-box" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M2.6 7.3 L5.6 10.3 L11.4 3.8"/></svg></span>
                   <span>Re-encode video</span>
                 </label>
                 <label class="inline-check">
                   <input id="convertNvenc" type="checkbox" />
+                  <span class="check-box" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M2.6 7.3 L5.6 10.3 L11.4 3.8"/></svg></span>
                   <span>Use h264_nvenc (GPU)</span>
                 </label>
               </div>
@@ -742,6 +753,14 @@
                   <div class="setting-desc">Smooth view transitions and micro-animations. Turn off for instant zero-motion UI.</div>
                 </div>
                 <input type="checkbox" class="switch-input" data-key="animations_enabled" />
+                <span class="switch-track"></span>
+              </label>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Liquid Jelly UI &amp; Physics</div>
+                  <div class="setting-desc">Wet-glossy jelly surfaces, elastic spring squish, and dynamic view color moods. Turn off for Classic Crisp AMOLED.</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="jelly_ui_enabled" />
                 <span class="switch-track"></span>
               </label>
               <label class="setting-row">
@@ -831,37 +850,41 @@
               <div class="concurrency-block">
                 <div class="settings-group-title">CONCURRENCY &amp; SPEED</div>
                 <div class="setting-row-static">
-                  <label class="setting-row-inline">
-                    <input type="checkbox" class="switch-input" data-key="multi_download_enabled" />
-                    <span class="switch-track"></span>
-                    <div>
-                      <div class="setting-name">Multiple Simultaneous Downloads (Batch &amp; Queue)</div>
-                      <div class="setting-desc">Download several videos at the same time</div>
+                  <div class="setting-row-text">
+                    <div class="setting-name">Multiple Simultaneous Downloads (Batch &amp; Queue)</div>
+                    <div class="setting-desc">Download several videos at the same time</div>
+                  </div>
+                  <div class="setting-row-controls">
+                    <div class="custom-dd dd-inline" id="multiDlDropdown">
+                      <button type="button" class="dd-trigger dd-compact" id="multiDlTrigger">
+                        <span class="dd-label mono">2</span>
+                        <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                      </button>
+                      <div class="dd-menu hidden" id="multiDlMenu"></div>
                     </div>
-                  </label>
-                  <div class="custom-dd dd-inline" id="multiDlDropdown">
-                    <button type="button" class="dd-trigger dd-compact" id="multiDlTrigger">
-                      <span class="dd-label mono">2</span>
-                      <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
-                    </button>
-                    <div class="dd-menu hidden" id="multiDlMenu"></div>
+                    <label class="switch-control" aria-label="Toggle multiple simultaneous downloads">
+                      <input type="checkbox" class="switch-input" data-key="multi_download_enabled" />
+                      <span class="switch-track"></span>
+                    </label>
                   </div>
                 </div>
                 <div class="setting-row-static">
-                  <label class="setting-row-inline">
-                    <input type="checkbox" class="switch-input" data-key="parallel_fragments_enabled" />
-                    <span class="switch-track"></span>
-                    <div>
-                      <div class="setting-name">Parallel Fragment Downloads</div>
-                      <div class="setting-desc">Concurrent connections per video via yt-dlp</div>
+                  <div class="setting-row-text">
+                    <div class="setting-name">Parallel Fragment Downloads</div>
+                    <div class="setting-desc">Concurrent connections per video via yt-dlp</div>
+                  </div>
+                  <div class="setting-row-controls">
+                    <div class="custom-dd dd-inline" id="fragConnDropdown">
+                      <button type="button" class="dd-trigger dd-compact" id="fragConnTrigger">
+                        <span class="dd-label mono">4</span>
+                        <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                      </button>
+                      <div class="dd-menu hidden" id="fragConnMenu"></div>
                     </div>
-                  </label>
-                  <div class="custom-dd dd-inline" id="fragConnDropdown">
-                    <button type="button" class="dd-trigger dd-compact" id="fragConnTrigger">
-                      <span class="dd-label mono">4</span>
-                      <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
-                    </button>
-                    <div class="dd-menu hidden" id="fragConnMenu"></div>
+                    <label class="switch-control" aria-label="Toggle parallel fragment downloads">
+                      <input type="checkbox" class="switch-input" data-key="parallel_fragments_enabled" />
+                      <span class="switch-track"></span>
+                    </label>
                   </div>
                 </div>
                 <p class="setting-desc">Tip: 2–3 simultaneous videos + 4 fragments is the sweet spot to avoid YouTube 429 rate-limits.</p>

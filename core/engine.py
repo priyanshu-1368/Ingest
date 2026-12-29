@@ -147,12 +147,21 @@ ALREADY_RE = re.compile(r"\[download\]\s+(.+?)\s+has already been downloaded")
 EXPORT_EXCLUDED_KEYS = frozenset({"cookies_path", "use_cookies_path"})
 
 THEME_CANVAS_COLORS: dict[str, str] = {
-    "obsidian": "#0B0D12",
-    "amoled-lime": "#000000",
-    "amoled-blue": "#000000",
-    "crimson-noir": "#080507",
-    "monochrome": "#000000",
-    "nordic-slate": "#11161D",
+    "material-indigo": "#0B0C10",
+    "cobalt-glass": "#0A0D12",
+    "sage-titanium": "#0A0D0C",
+    "soft-amethyst": "#0C0B10",
+    "rose-quartz": "#0E0B0D",
+    "monochrome-slate": "#0B0C0E",
+}
+LEGACY_THEME_ALIASES: dict[str, str] = {
+    "obsidian": "material-indigo",
+    "amoled": "sage-titanium",
+    "amoled-lime": "sage-titanium",
+    "amoled-blue": "cobalt-glass",
+    "nordic-slate": "cobalt-glass",
+    "crimson-noir": "rose-quartz",
+    "monochrome": "monochrome-slate",
 }
 VALID_THEMES = frozenset(THEME_CANVAS_COLORS.keys())
 VALID_DUPLICATE_POLICIES = frozenset({"auto_rename", "ask", "skip"})
@@ -181,6 +190,7 @@ ALLOWED_SETTINGS_KEYS = frozenset(
         "dynamic_glow",
         "cursor_glow",
         "animations_enabled",
+        "jelly_ui_enabled",
         "theme",
         "glass_style",
         "duplicate_policy",
@@ -232,9 +242,9 @@ def _should_attempt_tier1(url: str, streams: list[dict[str, Any]]) -> bool:
 
 def normalize_theme(value: Any) -> str:
     key = str(value or "").strip().lower()
-    if key == "amoled":
-        return "amoled-lime"
-    return key if key in VALID_THEMES else "obsidian"
+    if key in LEGACY_THEME_ALIASES:
+        return LEGACY_THEME_ALIASES[key]
+    return key if key in VALID_THEMES else "material-indigo"
 
 
 def get_theme_canvas_color(value: Any) -> str:
@@ -536,7 +546,8 @@ class IngestEngine:
             "dynamic_glow": True,
             "cursor_glow": True,
             "animations_enabled": True,
-            "theme": "obsidian",
+            "jelly_ui_enabled": True,
+            "theme": "material-indigo",
             "glass_style": "frosted",
             "duplicate_policy": "auto_rename",
             "multi_download_enabled": True,
@@ -593,6 +604,7 @@ class IngestEngine:
             defaults["concurrent_fragments"] = 4
         defaults["force_ipv4"] = bool(defaults.get("force_ipv4", True))
         defaults["animations_enabled"] = bool(defaults.get("animations_enabled", True))
+        defaults["jelly_ui_enabled"] = bool(defaults.get("jelly_ui_enabled", True))
         defaults["speed_limit_kbps"] = max(0, int(defaults.get("speed_limit_kbps") or 0))
         defaults["theme"] = normalize_theme(defaults.get("theme"))
         defaults["glass_style"] = normalize_glass_style(defaults.get("glass_style"))
@@ -700,6 +712,8 @@ class IngestEngine:
                 elif k == "force_ipv4":
                     v = bool(v)
                 elif k == "animations_enabled":
+                    v = bool(v)
+                elif k == "jelly_ui_enabled":
                     v = bool(v)
                 elif k == "cookies_mode":
                     v = normalize_cookies_mode(v)
