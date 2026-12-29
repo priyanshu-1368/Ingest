@@ -1,0 +1,1007 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="obsidian" data-glass="frosted">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ingest</title>
+  <link rel="icon" type="image/png" href="ingest.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Lightweight pointer glow & dynamic thumbnail ambient glow (no heavy SVG filters) -->
+  <div id="cursorGlow" class="cursor-glow" aria-hidden="true"></div>
+  <div id="glowA" class="ambient-glow glow-a" aria-hidden="true"></div>
+  <div id="glowB" class="ambient-glow glow-b" aria-hidden="true"></div>
+  <div id="glowC" class="ambient-glow glow-c" aria-hidden="true"></div>
+
+  <!-- Compact Always-on-Top Drop Mode Overlay -->
+  <div id="compactOverlay" class="compact-overlay hidden">
+    <div class="compact-head">
+      <div class="brand compact-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M12 4V16M12 16L7 11M12 16L17 11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 19H19" stroke="var(--accent-secondary)" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-name">Ingest</span>
+      </div>
+      <button id="exitCompactBtn" class="btn-icon" title="Expand window" aria-label="Expand window">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+      </button>
+    </div>
+    <div class="compact-drop">
+      <input id="compactUrlInput" type="text" placeholder="Drop or paste URL to queue..." autocomplete="off" />
+      <button id="compactQueueBtn" class="btn btn-primary btn-sm">Queue</button>
+    </div>
+    <div class="compact-foot">
+      <span id="compactStatus" class="mono muted-text">Engine ready</span>
+    </div>
+  </div>
+
+  <!-- Main Desktop Shell -->
+  <div id="appFrame" class="app-frame">
+    <!-- Persistent Left Sidebar (6 clean views) -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M12 4V16M12 16L7 11M12 16L17 11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M5 19H19" stroke="var(--accent-secondary)" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">Ingest</span>
+            <span class="brand-sub">Local Media Pipeline</span>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Primary navigation">
+          <button class="nav-item active" data-view="downloader" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Downloader</span>
+          </button>
+          <button class="nav-item" data-view="queue" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>Queue</span>
+            <span id="navQueueBadge" class="nav-badge hidden">0</span>
+          </button>
+          <button class="nav-item" data-view="playlists" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="12" height="3" rx="1"/><rect x="3" y="11" width="12" height="3" rx="1"/><rect x="3" y="17" width="8" height="3" rx="1"/><polygon points="17 12 22 15 17 18 17 12"/></svg>
+            <span>Playlists</span>
+          </button>
+          <button class="nav-item" data-view="library" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polygon points="10 9 15 12 10 15 10 9"/></svg>
+            <span>Media Library</span>
+          </button>
+          <button class="nav-item" data-view="tools" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+            <span>Media Tools</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Pinned Sidebar Footer: Status + Settings + Open Downloads -->
+      <div class="sidebar-footer">
+        <div class="engine-dock">
+          <div class="engine-status">
+            <span id="engineDot" class="status-dot ok"></span>
+            <span id="engineLabel">Engine Ready</span>
+          </div>
+          <span id="sidebarSpeed" class="mono speed-mini">0 B/s</span>
+        </div>
+        <button class="nav-item footer-nav" data-view="settings" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+        <button id="openDownloadsBtn" class="folder-btn" type="button">
+          <span>Open Downloads</span>
+          <span class="arrow-ext">↗</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="workspace">
+      <!-- Slim Sticky Topbar -->
+      <header class="topbar">
+        <button id="cmdPaletteTrigger" class="search-trigger" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Search library or jump to action...</span>
+          <kbd class="kbd">Ctrl+K</kbd>
+        </button>
+
+        <div class="topbar-actions">
+          <button id="batchOpenBtn" class="btn btn-ghost btn-sm" type="button" title="Paste multiple URLs">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+            <span>Batch</span>
+          </button>
+          <button id="compactToggleBtn" class="btn-icon" type="button" title="Compact drop window" aria-label="Compact drop window">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="11" y="11" width="7" height="7" rx="1"/></svg>
+          </button>
+          <button id="themeQuickBtn" class="btn-icon" type="button" title="Cycle studio theme" aria-label="Cycle studio theme">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Stage (hidden scrollbars) -->
+      <main class="stage">
+        <!-- 1. DOWNLOADER VIEW -->
+        <section id="view-downloader" class="view active">
+          <div class="page-head">
+            <div>
+              <h1>Downloader</h1>
+              <p class="subtitle">Drop a link or batch file to capture clean, editor-ready media locally.</p>
+            </div>
+            <div id="dlPresetStrip" class="preset-strip" aria-label="One-click presets"></div>
+          </div>
+
+          <!-- Hero Command Box -->
+          <div id="commandBox" class="card command-box reactive-surface">
+            <div class="input-row">
+              <span class="input-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </span>
+              <input id="urlInput" type="text" placeholder="Paste or drag a video, playlist URL, or .txt batch file..." autocomplete="off" />
+              <button id="pasteBtn" class="btn btn-ghost btn-sm" type="button">Paste</button>
+              <button id="clearBtn" class="btn-icon hidden" type="button" title="Clear" aria-label="Clear URL">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+
+            <div class="mode-bar">
+              <div class="mode-pills" role="tablist" aria-label="Download mode">
+                <button class="mode-pill active" data-mode="video" type="button">Video</button>
+                <button class="mode-pill" data-mode="audio" type="button">Audio</button>
+                <button class="mode-pill playlist-pill hidden" id="playlistPill" data-mode="playlist" type="button">Playlist</button>
+                <button class="mode-pill" data-mode="subs" type="button">Subtitles</button>
+                <button class="mode-pill" data-mode="thumbnail" type="button">Thumbnail</button>
+              </div>
+              <div class="cta-row">
+                <button id="addQueueBtn" class="btn btn-secondary" type="button" disabled>Add to Queue</button>
+                <button id="downloadBtn" class="btn btn-primary" type="button" disabled>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span id="downloadBtnLabel">Download</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Duplicate Alert Banner -->
+          <div id="duplicateBanner" class="banner banner-warn hidden">
+            <div class="banner-text">
+              <strong>Already downloaded</strong>
+              <span id="dupDetail">This media ID is already in your Media Library.</span>
+            </div>
+            <div class="banner-actions">
+              <button id="dupOpenBtn" class="btn btn-ghost btn-sm" type="button">Open File</button>
+              <button id="dupSkipBtn" class="btn btn-ghost btn-sm" type="button">Skip</button>
+              <button id="dupAgainBtn" class="btn btn-secondary btn-sm" type="button">Download as Copy (1)</button>
+            </div>
+          </div>
+
+          <!-- Scan Error Diagnosis Banner -->
+          <div id="scanErrorBanner" class="banner banner-error hidden">
+            <div class="banner-text">
+              <strong id="scanErrTitle">Could not inspect link</strong>
+              <span id="scanErrHint"></span>
+            </div>
+            <button id="retryScanBtn" class="btn btn-ghost btn-sm" type="button">Retry</button>
+          </div>
+
+          <!-- Preview Card -->
+          <div id="previewCard" class="card preview-card reactive-surface hidden">
+            <img id="previewThumb" crossorigin="anonymous" src="" alt="" />
+            <div class="preview-meta">
+              <div class="badge-row">
+                <span id="previewType" class="badge badge-primary">VIDEO</span>
+                <span id="previewDuration" class="badge badge-neutral mono">--:--</span>
+                <span id="previewHdrBadge" class="badge badge-teal hidden">HDR</span>
+                <span id="previewPrAeBadge" class="badge badge-success hidden">H.264 PR/AE</span>
+              </div>
+              <h3 id="previewTitle">Inspecting link...</h3>
+              <p id="previewChannel" class="muted-text"></p>
+            </div>
+            <button id="openPlaylistFromPreviewBtn" class="btn btn-ghost btn-sm hidden" type="button">Browse Items</button>
+          </div>
+
+          <!-- Quality & Options Dock (custom opaque dropdowns, high z-index) -->
+          <div id="qualityDock" class="card quality-dock reactive-surface">
+            <!-- Video Options -->
+            <div id="videoOptions" class="dock-section dock-dropdown-layer">
+              <div class="dock-head">
+                <span class="field-label">VIDEO QUALITY &amp; FPS</span>
+                <div class="seg-control">
+                  <button class="seg-btn active" data-codec="h264" type="button">H.264 (PR/AE)</button>
+                  <button class="seg-btn" data-codec="raw" type="button">Best Raw</button>
+                </div>
+              </div>
+              <div class="custom-dd" id="videoDropdown">
+                <button type="button" class="dd-trigger" id="videoTrigger" disabled>
+                  <span class="dd-label">Paste a media link to unlock qualities...</span>
+                  <span class="dd-right">
+                    <span class="dd-meta mono"></span>
+                    <svg class="dd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </span>
+                </button>
+                <div class="dd-menu hidden" id="videoMenu"></div>
+              </div>
+            </div>
+
+            <!-- Audio Options -->
+            <div id="audioOptions" class="dock-section dock-dropdown-layer hidden">
+              <div class="dock-head">
+                <span class="field-label">AUDIO STREAM &amp; BITRATE</span>
+                <span id="audioModeHint" class="accent-hint">Auto picks MP3 320k</span>
+              </div>
+              <div class="custom-dd" id="audioDropdown">
+                <button type="button" class="dd-trigger" id="audioTrigger" disabled>
+                  <span class="dd-label">Paste a media link to unlock audio streams...</span>
+                  <span class="dd-right">
+                    <span class="dd-meta mono"></span>
+                    <svg class="dd-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </span>
+                </button>
+                <div class="dd-menu hidden" id="audioMenu"></div>
+              </div>
+            </div>
+
+            <!-- Extra info for Subs / Thumbnail -->
+            <div id="extraOptions" class="dock-section hidden">
+              <div class="dock-head">
+                <span id="extraLabel" class="field-label">SUBTITLE EXPORT</span>
+                <span id="extraDesc" class="accent-hint">Downloads .srt sidecar captions</span>
+              </div>
+            </div>
+
+            <!-- Container / Language / Subtitles compact row -->
+            <div id="advancedOptionsRow" class="options-grid">
+              <div class="opt-cell">
+                <span class="field-label">CONTAINER</span>
+                <div class="custom-dd" id="containerDropdown">
+                  <button type="button" class="dd-trigger dd-compact" id="containerTrigger">
+                    <span class="dd-label mono">MP4</span>
+                    <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <div class="dd-menu hidden" id="containerMenu"></div>
+                </div>
+              </div>
+
+              <div class="opt-cell" id="audioLangCell">
+                <span class="field-label">AUDIO TRACK</span>
+                <div class="custom-dd" id="audioLangDropdown">
+                  <button type="button" class="dd-trigger dd-compact" id="audioLangTrigger">
+                    <span class="dd-label">Default</span>
+                    <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <div class="dd-menu hidden" id="audioLangMenu"></div>
+                </div>
+              </div>
+
+              <div class="opt-cell" id="subModeCell">
+                <span class="field-label">SUBTITLES</span>
+                <div class="custom-dd" id="subModeDropdown">
+                  <button type="button" class="dd-trigger dd-compact" id="subModeTrigger">
+                    <span class="dd-label">Off</span>
+                    <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <div class="dd-menu hidden" id="subModeMenu"></div>
+                </div>
+              </div>
+
+              <div class="opt-cell" id="subLangCell">
+                <span class="field-label">SUB LANG</span>
+                <input id="subLangsInput" class="text-input mono" type="text" value="en" placeholder="en,hi" />
+              </div>
+            </div>
+
+            <!-- Clip Slicer Row (stays below dropdown z-index) -->
+            <div id="slicerRow" class="slicer-row">
+              <div class="slicer-label-col">
+                <span id="slicerHeaderLabel" class="field-label">CLIP RANGE (OPTIONAL)</span>
+                <span id="slicerError" class="slicer-error hidden" role="alert"></span>
+              </div>
+              <div class="slicer-inputs">
+                <input id="startTime" class="text-input mono" type="text" placeholder="From (00:00)" autocomplete="off" inputmode="numeric" maxlength="8" disabled />
+                <span class="muted-text">→</span>
+                <input id="endTime" class="text-input mono" type="text" placeholder="To (00:30)" autocomplete="off" inputmode="numeric" maxlength="8" disabled />
+              </div>
+            </div>
+          </div>
+
+          <!-- Status strip & quick copy -->
+          <div class="status-strip">
+            <span id="idleHint" class="muted-text">Ready • Paste or drag a media URL</span>
+            <div class="status-strip-actions">
+              <button id="quickCopyBtn" class="btn btn-secondary btn-sm hidden" type="button">Copy Last File (Ctrl+V)</button>
+            </div>
+          </div>
+
+          <!-- Live Active Transfer Handoff Widget (never stuck at 100%) -->
+          <div id="activeTransferCard" class="card transfer-card hidden">
+            <div class="transfer-head">
+              <div class="transfer-info">
+                <span class="badge badge-teal" id="transferBadge">ACTIVE</span>
+                <span id="transferTitle" class="transfer-title">Downloading...</span>
+              </div>
+              <div class="transfer-meta mono">
+                <span id="transferSpeed">—</span>
+                <span id="transferPct" class="accent-text">0%</span>
+                <button id="viewQueueJumpBtn" class="btn btn-ghost btn-sm" type="button">Queue →</button>
+              </div>
+            </div>
+            <div class="progress-track">
+              <div id="transferBar" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <!-- Recent Completions -->
+          <div class="section-block">
+            <div class="section-head">
+              <h2>Recent Completions</h2>
+              <button class="link-btn" data-jump="library" type="button">Open Media Library →</button>
+            </div>
+            <div id="homeRecentGrid" class="recent-strip"></div>
+          </div>
+        </section>
+
+        <!-- 2. QUEUE VIEW -->
+        <section id="view-queue" class="view">
+          <div class="page-head">
+            <div>
+              <h1>Download Queue</h1>
+              <p class="subtitle">Multi-link queue with pause/resume (.part), priority ordering, and automatic retry backoff.</p>
+            </div>
+            <div class="head-actions">
+              <button id="queueBatchBtn" class="btn btn-ghost btn-sm" type="button">Add Batch</button>
+              <button id="queuePauseAllBtn" class="btn btn-ghost btn-sm" type="button">Pause All</button>
+              <button id="queueResumeAllBtn" class="btn btn-ghost btn-sm" type="button">Resume All</button>
+              <button id="queueClearBtn" class="btn btn-ghost btn-sm" type="button">Clear Finished</button>
+            </div>
+          </div>
+
+          <!-- KPI + Live Speed Sparkline -->
+          <div class="queue-telemetry">
+            <div class="kpi-card card">
+              <span class="field-label">ACTIVE</span>
+              <strong id="qStatActive" class="kpi-val mono">0</strong>
+            </div>
+            <div class="kpi-card card">
+              <span class="field-label">QUEUED</span>
+              <strong id="qStatQueued" class="kpi-val mono">0</strong>
+            </div>
+            <div class="kpi-card card">
+              <span class="field-label">COMPLETED</span>
+              <strong id="qStatDone" class="kpi-val mono">0</strong>
+            </div>
+            <div class="card spark-card">
+              <div class="spark-head">
+                <span class="field-label">LIVE THROUGHPUT</span>
+                <span id="qStatSpeed" class="mono accent-teal-text">0 B/s</span>
+              </div>
+              <svg id="speedSparkline" class="sparkline" viewBox="0 0 240 44" preserveAspectRatio="none" aria-label="Download speed graph">
+                <path id="sparkArea" class="spark-area" d=""></path>
+                <path id="sparkLine" class="spark-line" d=""></path>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Status Filter Tabs -->
+          <div class="tabs-bar" role="tablist" aria-label="Queue status filter">
+            <button class="tab-btn active" data-qfilter="all" type="button">All <span class="tab-count" id="qt-all">0</span></button>
+            <button class="tab-btn" data-qfilter="active" type="button">Active <span class="tab-count" id="qt-active">0</span></button>
+            <button class="tab-btn" data-qfilter="queued" type="button">Queued <span class="tab-count" id="qt-queued">0</span></button>
+            <button class="tab-btn" data-qfilter="paused" type="button">Paused <span class="tab-count" id="qt-paused">0</span></button>
+            <button class="tab-btn" data-qfilter="completed" type="button">Completed <span class="tab-count" id="qt-completed">0</span></button>
+            <button class="tab-btn" data-qfilter="failed" type="button">Failed <span class="tab-count" id="qt-failed">0</span></button>
+          </div>
+
+          <div id="queueList" class="queue-list"></div>
+        </section>
+
+        <!-- 3. PLAYLISTS VIEW -->
+        <section id="view-playlists" class="view">
+          <div class="page-head">
+            <div>
+              <h1>Playlists &amp; Channels</h1>
+              <p class="subtitle">Browse public playlist or channel entries, filter videos vs Shorts, and queue selected items only.</p>
+            </div>
+          </div>
+
+          <div class="card playlist-bar">
+            <div class="input-row">
+              <input id="playlistUrlInput" type="text" placeholder="Paste YouTube playlist or channel URL..." autocomplete="off" />
+              <button id="playlistFetchBtn" class="btn btn-primary" type="button">Load Entries</button>
+            </div>
+            <div class="pl-options-row">
+              <input id="plKeywordInput" class="text-input" type="text" placeholder="Filter by title keyword..." />
+              <div class="seg-control">
+                <button class="seg-btn active" data-pltype="all" type="button">All</button>
+                <button class="seg-btn" data-pltype="videos" type="button">Videos</button>
+                <button class="seg-btn" data-pltype="shorts" type="button">Shorts</button>
+              </div>
+              <input id="plMaxMinInput" class="text-input mono pl-dur-input" type="number" min="0" placeholder="Max min" />
+              <label class="inline-check">
+                <input id="plNumberingCheck" type="checkbox" checked />
+                <span>01 - Title</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="plActionBar" class="pl-action-bar hidden">
+            <div class="pl-meta-left">
+              <strong id="plTitle">Playlist</strong>
+              <span id="plCountLabel" class="muted-text mono">0 items</span>
+            </div>
+            <div class="head-actions">
+              <button id="plSelectAllBtn" class="btn btn-ghost btn-sm" type="button">Select All</button>
+              <button id="plSelectNewBtn" class="btn btn-ghost btn-sm" type="button">Select New Only</button>
+              <button id="plClearSelBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+              <div class="custom-dd dd-inline" id="plPresetDropdown">
+                <button type="button" class="dd-trigger dd-compact" id="plPresetTrigger">
+                  <span class="dd-label">PR/AE Clean 1080p</span>
+                  <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="dd-menu hidden" id="plPresetMenu"></div>
+              </div>
+              <button id="plQueueSelectedBtn" class="btn btn-primary btn-sm" type="button" disabled>Queue Selected (0)</button>
+            </div>
+          </div>
+
+          <div id="playlistEntries" class="playlist-entries"></div>
+        </section>
+
+        <!-- 4. MEDIA LIBRARY VIEW -->
+        <section id="view-library" class="view">
+          <div class="page-head">
+            <div>
+              <h1>Media Library</h1>
+              <p id="libSummary" class="subtitle mono">0 local items</p>
+            </div>
+            <div class="head-actions">
+              <button id="libScanBtn" class="btn btn-ghost btn-sm" type="button">Scan Folder</button>
+              <button id="libDupsBtn" class="btn btn-ghost btn-sm" type="button">Find Duplicates</button>
+              <button id="libCleanPartBtn" class="btn btn-ghost btn-sm" type="button">Clean Temp</button>
+            </div>
+          </div>
+
+          <!-- Compact Local Storage Meter -->
+          <div class="card storage-card">
+            <div class="storage-meta">
+              <span class="field-label">LOCAL DOWNLOADS STORAGE</span>
+              <span id="storageLabel" class="mono muted-text">—</span>
+            </div>
+            <div class="progress-track">
+              <div id="storageBar" class="progress-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Search & Filter Bar -->
+          <div class="lib-toolbar">
+            <input id="libSearchInput" class="text-input lib-search" type="search" placeholder="Instant search titles, channels, filenames, tags..." />
+            <div class="custom-dd dd-inline" id="libSortDropdown">
+              <button type="button" class="dd-trigger dd-compact" id="libSortTrigger">
+                <span class="dd-label">Recent</span>
+                <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="dd-menu hidden" id="libSortMenu"></div>
+            </div>
+            <div class="seg-control">
+              <button class="seg-btn active" id="libGridBtn" type="button" title="Grid view">Grid</button>
+              <button class="seg-btn" id="libListBtn" type="button" title="List view">List</button>
+            </div>
+          </div>
+
+          <div class="chip-row">
+            <button class="chip active" data-lfilter="all" type="button">All</button>
+            <button class="chip" data-lfilter="video" type="button">Video</button>
+            <button class="chip" data-lfilter="audio" type="button">Audio</button>
+            <button class="chip" data-lfilter="favorites" type="button">Favorites</button>
+            <button class="chip" data-lfilter="4k" type="button">4K</button>
+            <button class="chip" data-lfilter="hdr" type="button">HDR</button>
+            <button class="chip" data-lfilter="tools" type="button">Tool Outputs</button>
+          </div>
+
+          <div id="dupResultsPanel" class="card hidden"></div>
+          <div id="libraryContainer" class="library-grid"></div>
+        </section>
+
+        <!-- 5. MEDIA TOOLS VIEW (FFmpeg essentials only) -->
+        <section id="view-tools" class="view">
+          <div class="page-head">
+            <div>
+              <h1>Media Tools</h1>
+              <p class="subtitle">Lightweight local FFmpeg utilities with temp staging and atomic rename.</p>
+            </div>
+            <span id="nvencBadge" class="badge badge-neutral mono">CPU / Stream Copy</span>
+          </div>
+
+          <!-- Source Picker -->
+          <div class="card tools-source">
+            <div class="tools-src-info">
+              <strong id="toolSourceName">No file selected</strong>
+              <span id="toolSourceMeta" class="mono muted-text">Browse a local media file or send one from Media Library</span>
+            </div>
+            <button id="toolPickFileBtn" class="btn btn-primary btn-sm" type="button">Select Media File</button>
+          </div>
+
+          <!-- 5 Essential Tools Grid -->
+          <div class="tools-grid">
+            <button class="tool-card card active" data-tool="trim" type="button">
+              <div class="tool-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+              </div>
+              <h3>Lossless Trim</h3>
+              <p>Fast stream-copy cut or keyframe-accurate slice.</p>
+            </button>
+
+            <button class="tool-card card" data-tool="studio_audio" type="button">
+              <div class="tool-icon teal">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <h3>Studio Audio Prep</h3>
+              <p>Export normalized 48 kHz WAV (-14 LUFS) for editing.</p>
+            </button>
+
+            <button class="tool-card card" data-tool="gif" type="button">
+              <div class="tool-icon warn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              </div>
+              <h3>Video to GIF</h3>
+              <p>Crisp looped GIF with optimized color palette.</p>
+            </button>
+
+            <button class="tool-card card" data-tool="frame" type="button">
+              <div class="tool-icon teal">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              </div>
+              <h3>Frame Grab</h3>
+              <p>Capture a full-resolution PNG or JPG screenshot.</p>
+            </button>
+
+            <button class="tool-card card" data-tool="convert" type="button">
+              <div class="tool-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              </div>
+              <h3>Remux / Convert</h3>
+              <p>Instant container swap or optional H.264 NVENC encode.</p>
+            </button>
+          </div>
+
+          <!-- Tool Parameters Panel -->
+          <div id="toolConfigPanel" class="card tool-config">
+            <div class="tool-panel" data-tpanel="trim">
+              <div class="form-row">
+                <label class="form-field">
+                  <span class="field-label">START</span>
+                  <input id="trimStart" class="text-input mono" type="text" value="00:00" placeholder="00:00" />
+                </label>
+                <label class="form-field">
+                  <span class="field-label">END</span>
+                  <input id="trimEnd" class="text-input mono" type="text" placeholder="00:30" />
+                </label>
+                <label class="inline-check">
+                  <input id="trimAccurate" type="checkbox" />
+                  <span>Keyframe-accurate re-encode</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="tool-panel hidden" data-tpanel="studio_audio">
+              <p class="muted-text">Extracts stereo 16-bit PCM WAV at 48,000 Hz normalized to -14 LUFS (-1.5 dBTP) for Premiere Pro / After Effects.</p>
+            </div>
+
+            <div class="tool-panel hidden" data-tpanel="gif">
+              <div class="form-row">
+                <label class="form-field">
+                  <span class="field-label">START</span>
+                  <input id="gifStart" class="text-input mono" type="text" value="00:00" />
+                </label>
+                <label class="form-field">
+                  <span class="field-label">DURATION (SEC)</span>
+                  <input id="gifDuration" class="text-input mono" type="number" min="1" max="30" value="5" />
+                </label>
+                <label class="form-field">
+                  <span class="field-label">FPS</span>
+                  <input id="gifFps" class="text-input mono" type="number" min="5" max="24" value="12" />
+                </label>
+                <label class="form-field">
+                  <span class="field-label">WIDTH (PX)</span>
+                  <input id="gifWidth" class="text-input mono" type="number" min="160" max="1280" value="480" />
+                </label>
+              </div>
+            </div>
+
+            <div class="tool-panel hidden" data-tpanel="frame">
+              <div class="form-row">
+                <label class="form-field">
+                  <span class="field-label">TIMESTAMP</span>
+                  <input id="frameTs" class="text-input mono" type="text" value="00:01" />
+                </label>
+                <div class="seg-control">
+                  <button class="seg-btn active" data-imgfmt="png" type="button">PNG</button>
+                  <button class="seg-btn" data-imgfmt="jpg" type="button">JPG</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="tool-panel hidden" data-tpanel="convert">
+              <div class="form-row">
+                <div class="form-field">
+                  <span class="field-label">TARGET FORMAT</span>
+                  <div class="custom-dd dd-inline" id="convertFmtDropdown">
+                    <button type="button" class="dd-trigger dd-compact" id="convertFmtTrigger">
+                      <span class="dd-label mono">MP4</span>
+                      <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="dd-menu hidden" id="convertFmtMenu"></div>
+                  </div>
+                </div>
+                <label class="inline-check">
+                  <input id="convertReencode" type="checkbox" />
+                  <span>Re-encode video</span>
+                </label>
+                <label class="inline-check">
+                  <input id="convertNvenc" type="checkbox" />
+                  <span>Use h264_nvenc (GPU)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="tool-run-row">
+              <span id="toolTsError" class="slicer-error hidden" role="alert"></span>
+              <button id="toolRunBtn" class="btn btn-primary" type="button" disabled>Run Tool</button>
+            </div>
+          </div>
+
+          <!-- Active / Recent Processing Jobs -->
+          <div class="section-block">
+            <div class="section-head">
+              <h2>Processing Jobs</h2>
+            </div>
+            <div id="toolJobsList" class="tool-jobs-list"></div>
+          </div>
+        </section>
+
+        <!-- 6. SETTINGS VIEW -->
+        <section id="view-settings" class="view">
+          <div class="page-head">
+            <div>
+              <h1>Settings</h1>
+              <p class="subtitle">Local preferences, editor workflow switches, queue limits, and engine health.</p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <!-- Appearance -->
+            <div class="card settings-card">
+              <div class="settings-group-title">APPEARANCE</div>
+              <div class="theme-picker-block">
+                <div class="setting-name">Studio Theme Preset</div>
+                <div class="setting-desc">Instant-switch palette synced to settings and startup window</div>
+                <div id="themeSwatchGrid" class="theme-grid" role="radiogroup" aria-label="Studio theme picker"></div>
+              </div>
+              <div class="setting-row-static">
+                <div>
+                  <div class="setting-name">Glassmorphism Style</div>
+                  <div class="setting-desc">Layered frosted glass blur or flat matte for ultra-low GPU usage</div>
+                </div>
+                <div class="seg-control">
+                  <button class="seg-btn active" data-glass-choice="frosted" type="button">Frosted Glass</button>
+                  <button class="seg-btn" data-glass-choice="matte" type="button">Solid Matte</button>
+                </div>
+              </div>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Dynamic Thumbnail Glow</div>
+                  <div class="setting-desc">Tint subtle ambient lighting to match the loaded thumbnail</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="dynamic_glow" />
+                <span class="switch-track"></span>
+              </label>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Cursor Spotlight</div>
+                  <div class="setting-desc">rAF-throttled ambient spotlight across cards and surfaces</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="cursor_glow" />
+                <span class="switch-track"></span>
+              </label>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Always on Top</div>
+                  <div class="setting-desc">Keep Ingest pinned above Premiere Pro / After Effects</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="always_on_top" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <!-- Pipeline & Editor Workflow (all original switches preserved) -->
+            <div class="card settings-card">
+              <div class="settings-group-title">PIPELINE &amp; EDITOR WORKFLOW</div>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Auto-Paste Clipboard</div>
+                  <div class="setting-desc">Automatically load copied YouTube URLs when detected</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="auto_clipboard" />
+                <span class="switch-track"></span>
+              </label>
+              <div class="setting-row-static">
+                <div>
+                  <div class="setting-name">Cookies Mode (cookies.txt)</div>
+                  <div class="setting-desc" id="cookiesDesc">Auto skips cookies on public videos for max speed, retries on auth/403</div>
+                </div>
+                <div class="seg-control">
+                  <button class="seg-btn active" data-cookies-mode="auto" type="button">Auto</button>
+                  <button class="seg-btn" data-cookies-mode="always" type="button">Always</button>
+                  <button class="seg-btn" data-cookies-mode="off" type="button">Off</button>
+                </div>
+              </div>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Precision Clip Slicer</div>
+                  <div class="setting-desc">Show From / To timestamp range cutter on Downloader</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="clip_slicer" />
+                <span class="switch-track"></span>
+              </label>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Exact Frame Cut (Re-encode)</div>
+                  <div class="setting-desc">OFF = instant keyframe copy. ON = frame-accurate CPU re-encode (slower on 2K/4K).</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="exact_clip_cut" />
+                <span class="switch-track"></span>
+              </label>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">SponsorBlock Auto-Cut</div>
+                  <div class="setting-desc">Strip sponsor, intro, outro, and self-promo segments</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="sponsorblock" />
+                <span class="switch-track"></span>
+              </label>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Studio Audio Prep (48kHz · -14 LUFS)</div>
+                  <div class="setting-desc">Force Audio mode to export edit-ready normalized 48kHz WAV</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="studio_audio" />
+                <span class="switch-track"></span>
+              </label>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Instant Copy File (AE / PR)</div>
+                  <div class="setting-desc">Show Copy File buttons to paste media directly with Ctrl+V</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="copy_file_btn" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <!-- Queue, Naming & Storage -->
+            <div class="card settings-card">
+              <div class="settings-group-title">QUEUE, NAMING &amp; COMPLETION</div>
+              <div class="setting-row-static">
+                <div>
+                  <div class="setting-name">Downloads Folder</div>
+                  <div class="setting-desc mono" id="outputDirLabel"></div>
+                </div>
+                <button id="changeFolderBtn" class="btn btn-ghost btn-sm" type="button">Change</button>
+              </div>
+              <div class="concurrency-block">
+                <div class="settings-group-title">CONCURRENCY &amp; SPEED</div>
+                <div class="setting-row-static">
+                  <label class="setting-row-inline">
+                    <input type="checkbox" class="switch-input" data-key="multi_download_enabled" />
+                    <span class="switch-track"></span>
+                    <div>
+                      <div class="setting-name">Multiple Simultaneous Downloads (Batch &amp; Queue)</div>
+                      <div class="setting-desc">Download several videos at the same time</div>
+                    </div>
+                  </label>
+                  <div class="custom-dd dd-inline" id="multiDlDropdown">
+                    <button type="button" class="dd-trigger dd-compact" id="multiDlTrigger">
+                      <span class="dd-label mono">2</span>
+                      <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="dd-menu hidden" id="multiDlMenu"></div>
+                  </div>
+                </div>
+                <div class="setting-row-static">
+                  <label class="setting-row-inline">
+                    <input type="checkbox" class="switch-input" data-key="parallel_fragments_enabled" />
+                    <span class="switch-track"></span>
+                    <div>
+                      <div class="setting-name">Parallel Fragment Downloads</div>
+                      <div class="setting-desc">Concurrent connections per video via yt-dlp</div>
+                    </div>
+                  </label>
+                  <div class="custom-dd dd-inline" id="fragConnDropdown">
+                    <button type="button" class="dd-trigger dd-compact" id="fragConnTrigger">
+                      <span class="dd-label mono">4</span>
+                      <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="dd-menu hidden" id="fragConnMenu"></div>
+                  </div>
+                </div>
+                <p class="setting-desc">Tip: 2–3 simultaneous videos + 4 fragments is the sweet spot to avoid YouTube 429 rate-limits.</p>
+              </div>
+              <div class="form-row settings-form-row">
+                <label class="form-field">
+                  <span class="field-label">SPEED LIMIT (KB/S, 0=OFF)</span>
+                  <input id="speedLimitInput" class="text-input mono" type="number" min="0" step="256" value="0" />
+                </label>
+                <label class="form-field">
+                  <span class="field-label">AUTO SUBFOLDER</span>
+                  <div class="custom-dd dd-inline" id="subfolderDropdown">
+                    <button type="button" class="dd-trigger dd-compact" id="subfolderTrigger">
+                      <span class="dd-label">None</span>
+                      <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="dd-menu hidden" id="subfolderMenu"></div>
+                  </div>
+                </label>
+              </div>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Force IPv4</div>
+                  <div class="setting-desc">Avoids slow/stalled IPv6 routes on YouTube CDN downloads</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="force_ipv4" />
+                <span class="switch-track"></span>
+              </label>
+              <label class="form-field">
+                <span class="field-label">FILENAME TEMPLATE</span>
+                <input id="filenameTemplateInput" class="text-input mono" type="text" value="%(title)s.%(ext)s" />
+              </label>
+              <div class="setting-row-static dup-policy-row">
+                <div>
+                  <div class="setting-name">Duplicate File Policy</div>
+                  <div class="setting-desc">How to handle re-downloading existing media files or URLs</div>
+                </div>
+                <div class="seg-control">
+                  <button class="seg-btn active" data-dup-policy="auto_rename" type="button">Auto-Rename (1), (2)</button>
+                  <button class="seg-btn" data-dup-policy="ask" type="button">Ask</button>
+                  <button class="seg-btn" data-dup-policy="skip" type="button">Skip</button>
+                </div>
+              </div>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Embed Chapters &amp; Album Art</div>
+                  <div class="setting-desc">Include chapter markers on video and cover art on audio</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="embed_chapters" />
+                <span class="switch-track"></span>
+              </label>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Completion Toast</div>
+                  <div class="setting-desc">Show a non-intrusive toast when a download finishes</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="completion_toast" />
+                <span class="switch-track"></span>
+              </label>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Auto-Copy Completed File</div>
+                  <div class="setting-desc">Copy newly finished file straight to clipboard for Ctrl+V</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="completion_auto_copy" />
+                <span class="switch-track"></span>
+              </label>
+              <label class="setting-row">
+                <div>
+                  <div class="setting-name">Open Folder on Finish</div>
+                  <div class="setting-desc">Open Windows Explorer when each transfer completes</div>
+                </div>
+                <input type="checkbox" class="switch-input" data-key="completion_open_folder" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <!-- Engine Health & Backup -->
+            <div class="card settings-card">
+              <div class="settings-group-title">ENGINE HEALTH &amp; LOCAL BACKUP</div>
+              <div id="healthGrid" class="health-grid"></div>
+              <div class="head-actions settings-btn-row">
+                <button id="refreshHealthBtn" class="btn btn-ghost btn-sm" type="button">Recheck Engine</button>
+                <button id="updateYtdlpBtn" class="btn btn-primary btn-sm" type="button">Update yt-dlp</button>
+                <button id="exportSettingsBtn" class="btn btn-ghost btn-sm" type="button">Export Settings</button>
+                <button id="importSettingsBtn" class="btn btn-ghost btn-sm" type="button">Import Settings</button>
+              </div>
+              <p class="setting-desc">Exports exclude cookies and local paths. All data stays strictly on this PC.</p>
+              <div class="shortcuts-box">
+                <span class="field-label">SHORTCUTS</span>
+                <div class="shortcut-chips">
+                  <span><kbd class="kbd">Ctrl+K</kbd> Command Palette</span>
+                  <span><kbd class="kbd">Ctrl+1–6</kbd> Switch View</span>
+                  <span><kbd class="kbd">Ctrl+L</kbd> Focus URL</span>
+                  <span><kbd class="kbd">Esc</kbd> Close Modal</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Batch URL Modal -->
+  <div id="batchModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Batch paste URLs">
+    <div class="modal-backdrop" data-close-modal="batchModal"></div>
+    <div class="modal-card card">
+      <div class="modal-head">
+        <h3>Batch Add URLs</h3>
+        <button class="btn-icon" data-close-modal="batchModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="muted-text">Paste multiple URLs (one per line) or drag a .txt file anywhere onto the window.</p>
+      <textarea id="batchTextarea" class="batch-textarea mono" placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/..."></textarea>
+      <div class="batch-preset-row">
+        <span class="field-label">FORMAT / PRESET</span>
+        <div class="custom-dd dd-inline" id="batchPresetDropdown">
+          <button type="button" class="dd-trigger dd-compact" id="batchPresetTrigger">
+            <span class="dd-label">Video — Best MP4</span>
+            <svg class="dd-chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="dd-menu hidden" id="batchPresetMenu"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span id="batchCountHint" class="muted-text mono">0 valid URLs</span>
+        <div class="head-actions">
+          <button class="btn btn-ghost btn-sm" data-close-modal="batchModal" type="button">Cancel</button>
+          <button id="batchEnqueueBtn" class="btn btn-primary btn-sm" type="button">Queue All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local Media Preview Modal -->
+  <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Local media preview">
+    <div class="modal-backdrop" data-close-modal="previewModal"></div>
+    <div class="modal-card modal-wide card">
+      <div class="modal-head">
+        <h3 id="previewModalTitle">Preview</h3>
+        <button class="btn-icon" data-close-modal="previewModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="previewModalBody" class="preview-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Ctrl+K Command Palette -->
+  <div id="cmdModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="modal-backdrop" data-close-modal="cmdModal"></div>
+    <div class="modal-card cmd-card card">
+      <input id="cmdInput" class="cmd-input" type="text" placeholder="Type a command or search library..." autocomplete="off" />
+      <div id="cmdList" class="cmd-list"></div>
+    </div>
+  </div>
+
+  <!-- Tag Editor Modal -->
+  <div id="tagModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Edit tags">
+    <div class="modal-backdrop" data-close-modal="tagModal"></div>
+    <div class="modal-card card">
+      <div class="modal-head">
+        <h3>Edit Tags</h3>
+        <button class="btn-icon" data-close-modal="tagModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <p id="tagModalFile" class="muted-text mono"></p>
+      <input id="tagInput" class="text-input" type="text" placeholder="b-roll, edit, tutorial, music" />
+      <div class="modal-foot">
+        <span class="muted-text">Comma-separated</span>
+        <button id="tagSaveBtn" class="btn btn-primary btn-sm" type="button">Save Tags</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

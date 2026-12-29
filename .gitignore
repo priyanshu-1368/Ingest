@@ -1,0 +1,27 @@
+# Runtime data & logs
+data/
+*.db
+*.db-wal
+*.db-shm
+*.db*
+logs/
+
+# Machine-specific config & secrets
+settings.json
+cookies.txt
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Temp & staging artifacts
+.ingest_tmp_*
+
+# Build & backup archives
+build/
+dist/
+*.zip
+*.tar.gz

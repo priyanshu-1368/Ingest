@@ -1,0 +1,3 @@
+pywebview==6.2.1
+yt-dlp[default]>=2026.12.12
+pyperclip==1.11.0
