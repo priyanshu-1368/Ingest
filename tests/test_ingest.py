@@ -1297,7 +1297,9 @@ class TestDatabaseAndQueue(unittest.TestCase):
         local_app = self.root / "local_appdata"
         local_app.mkdir()
 
-        with patch.object(sys, "frozen", True, create=True), patch.object(
+        with patch.object(sys, "platform", "win32"), patch.object(
+            sys, "frozen", True, create=True
+        ), patch.object(
             sys, "_MEIPASS", str(meipass), create=True
         ), patch.object(sys, "executable", str(exe_path)), patch.dict(
             os.environ, {"LOCALAPPDATA": str(local_app)}, clear=False
@@ -1324,11 +1326,13 @@ class TestDatabaseAndQueue(unittest.TestCase):
             # Missing bin\yt-dlp.exe -> fallback to ["yt-dlp"]
             self.assertEqual(get_ytdlp_base_cmd(), ["yt-dlp"])
 
-            # Present bin\yt-dlp.exe and bin\ffmpeg.exe -> preferred
+            # Present bin\yt-dlp[.exe] and bin\ffmpeg[.exe] -> preferred (mark executable for POSIX)
             yt_bin = bin_dir / yt_name
             ff_bin = bin_dir / ff_name
             yt_bin.write_bytes(b"yt")
             ff_bin.write_bytes(b"ff")
+            os.chmod(yt_bin, 0o755)
+            os.chmod(ff_bin, 0o755)
             self.assertEqual(get_ytdlp_base_cmd(), [str(yt_bin.resolve())])
             self.assertEqual(resolve_tool_path("ffmpeg"), str(ff_bin.resolve()))
 
@@ -1681,12 +1685,19 @@ class TestDatabaseAndQueue(unittest.TestCase):
         sample.write_bytes(b"media")
         mock_res = MagicMock()
         mock_res.returncode = 0
-        with patch("core.engine.subprocess.run", return_value=mock_res):
+        with patch.object(sys, "platform", "win32"), patch(
+            "core.engine.subprocess.run", return_value=mock_res
+        ):
             out = self.engine.copy_file_to_clipboard(str(sample))
         self.assertTrue(out["ok"])
         self.assertEqual(out["filename"], "sample.mp4")
         self.assertEqual(out["path"], str(sample))
         self.assertIn("Ctrl+V", out["message"])
+
+        with patch.object(sys, "platform", "linux"), patch("core.engine.pyperclip.copy") as clip_mock:
+            out_lx = self.engine.copy_file_to_clipboard(str(sample))
+        self.assertTrue(out_lx["ok"])
+        clip_mock.assert_called_once_with(os.path.normpath(str(sample)))
 
     def test_glass_style_and_duplicate_policy_defaults(self) -> None:
         s = self.engine.get_settings()
