@@ -1678,6 +1678,77 @@ class TestDatabaseAndQueue(unittest.TestCase):
         self.assertIn('data-key="animations_enabled"', html)
         self.assertNotIn("style.width =", js)
 
+    def test_v110_kinetic_motion_system_hooks_and_gpu_rules(self) -> None:
+        ui_dir = Path(__file__).resolve().parent.parent / "ui"
+        css = (ui_dir / "style.css").read_text(encoding="utf-8")
+        js = (ui_dir / "app.js").read_text(encoding="utf-8")
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+
+        # Motion design tokens & shared accessibility helper
+        for token in ("--ease-standard", "--ease-spring", "--ease-smooth", "--ease-exit"):
+            self.assertIn(token, css)
+        self.assertIn("function isMotionEnabled()", js)
+        self.assertIn("prefers-reduced-motion: reduce", js)
+
+        # 1. Tab Pill Glide
+        self.assertIn(".nav-glide-pill", css)
+        self.assertIn(".tab-glide-pill", css)
+        self.assertIn("ResizeObserver", js)
+        self.assertIn("translate3d(", js)
+
+        # 2. Search Expand + Auto-Focus
+        self.assertIn('id="libSearchWrap"', html)
+        self.assertIn('id="libSearchToggleBtn"', html)
+        self.assertIn('id="libSearchClearBtn"', html)
+        self.assertIn("setLibSearchExpanded", js)
+
+        # 3. Skeleton Handoff (GPU translateX shimmer, NOT background-position)
+        self.assertIn('id="previewSkeleton"', html)
+        self.assertIn("ingest-skel-shimmer", css)
+        self.assertIn("renderLibrarySkeleton", js)
+        self.assertIn("renderQueueSkeleton", js)
+        self.assertNotIn("background-position:", css)
+
+        # 4. Toggle Squash + Spring
+        self.assertIn("is-squashing-on", css)
+        self.assertIn("is-squashing-off", css)
+        self.assertIn("triggerSwitchSquash", js)
+
+        # 5. Origin-Aware Menus, Dropdowns & Modals
+        self.assertIn("--modal-origin", css)
+        self.assertIn("open-up", css)
+        self.assertIn("is-closing", css)
+        self.assertIn("function openModal(", js)
+        self.assertIn("function closeModal(", js)
+
+        # 6. Magnetic Tactile Buttons
+        self.assertIn(".btn-magnetic", css)
+        self.assertIn("--mag-x", css)
+        self.assertIn("attachMagnetic", js)
+
+        # 7. Button to Progress
+        self.assertIn(".btn-progress-fill", css)
+        self.assertIn("ingest-btn-sweep", css)
+        self.assertIn("setBtnBusy", js)
+        self.assertIn("setBtnFeedback", js)
+
+        # 8. Velocity Tilt (Preview thumbnail & grid library cards ONLY)
+        self.assertIn('id="previewThumbWrap"', html)
+        self.assertIn("perspective(900px)", js)
+        self.assertIn("attachVelocityTilt", js)
+
+        # 9. Hold to Confirm (destructive buttons only, no native confirm() on library delete)
+        self.assertIn(".btn-hold-confirm", css)
+        self.assertIn("attachHoldToConfirm", js)
+        self.assertNotIn("confirm(`Delete", js)
+
+        # Storage bar uses scaleX(0), zero external animation libs / CDNs
+        self.assertIn('id="storageBar" class="progress-fill" style="transform: scaleX(0);"', html)
+        for bad in ("gsap", "framer-motion", "anime.min.js", "cdn.tailwindcss", "fonts.googleapis"):
+            self.assertNotIn(bad, html)
+            self.assertNotIn(bad, js)
+            self.assertNotIn(bad, css)
+
     def test_batch_enqueue_playlist_detection_and_duplicate_counts(self) -> None:
         qm = QueueManager(self.db, self.engine, self.logger, recover_on_init=False)
         self.engine.save_settings({"duplicate_policy": "skip"})

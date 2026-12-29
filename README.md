@@ -45,7 +45,7 @@ Built for Windows 11 & Linux with zero accounts, zero telemetry, and zero extern
 - **Parallel Fragment Downloads:** Configurable `2 / 4 / 8 / 16` concurrent fragment connections per video (`yt-dlp --concurrent-fragments`), IPv4 routing option, smart `cookies.txt` auto-fallback (`Auto / Always / Off`), and automatic `yt-dlp` cache preservation.
 - **Precision Clip Slicer & Editor Workflow:** Auto-colon timestamp masking (`MM:SS` / `HH:MM:SS`) strictly capped to video length, Two-Tier FFmpeg slicing (fast keyframe copy or opt-in exact re-encode), SponsorBlock auto-cut, Studio Audio Prep (`48 kHz WAV`, `-14 LUFS`), and one-click **Copy File (`Ctrl+V`)** for Premiere Pro / After Effects.
 - **Auto-Pruning Media Library & FFmpeg Tools:** SQLite FTS5 instant search, duplicate finder, and automatic removal of files deleted from disk — with unplugged-drive guards on both Windows drive letters and Linux `/media` / `/run/media` / `/mnt` mounts. Includes Lossless Trim, Studio Audio Prep, Video-to-GIF, Frame Grab, and Quick Remux/Convert.
-- **6 Studio Themes, GPU Transitions & Zero-Motion Toggle:** Instant-switch CSS variable palettes (including **AMOLED Acid-Lime** and **Stitch Obsidian**), frosted glass or solid matte toggle, fluid GPU-composited `transform`/`opacity` transitions, `scaleX()` progress bars, live **UI Animations & Transitions** switch, and full `prefers-reduced-motion: reduce` support.
+- **6 Studio Themes & Kinetic UI Motion System (`v1.1.0`):** Instant-switch CSS variable palettes (including **AMOLED Acid-Lime** and **Stitch Obsidian**), frosted glass or solid matte toggle, and 9 GPU-only tactile interactions — floating **Tab Pill Glide**, **Search Expand + Auto-Focus** (`/`), **Skeleton Handoff** (`translateX` shimmer), **Toggle Squash + Spring**, **Origin-Aware Dropdowns & Modals**, **Magnetic CTAs**, **In-Place Button-to-Progress**, **Velocity Tilt** on preview/library cards, and **Hold-to-Confirm (`~650ms`)** on destructive actions — plus a live **UI Animations & Transitions** toggle and full `prefers-reduced-motion: reduce` support.
 - **Strict Local-Only Privacy:** Zero user accounts, zero analytics/telemetry, zero external CDNs, safe `shell=False` subprocess execution, redacted rotating logs (`logs/ingest.log`), and automatic pre-deploy backup & rollback on Windows portable updates.
 
 ---
@@ -117,5 +117,5 @@ powershell -ExecutionPolicy Bypass -File .\packaging\build_portable.ps1
 # Linux portable .zip + Debian/Ubuntu .deb
 python3 -m pip install -r packaging/requirements-dev.txt
 bash packaging/build_linux.sh              # add --bundle-tools to copy standalone binaries
-bash packaging/build_deb.sh 1.0.1          # outputs dist/ingest_1.0.1_amd64.deb
+bash packaging/build_deb.sh 1.1.0          # outputs dist/ingest_1.1.0_amd64.deb
 ```

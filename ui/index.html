@@ -192,8 +192,22 @@
           </div>
 
           <!-- Preview Card -->
+          <div id="previewSkeleton" class="card preview-card preview-skeleton hidden" aria-hidden="true">
+            <div class="skel-block skel-thumb"></div>
+            <div class="preview-meta">
+              <div class="badge-row">
+                <div class="skel-block skel-pill"></div>
+                <div class="skel-block skel-pill"></div>
+              </div>
+              <div class="skel-block skel-line med"></div>
+              <div class="skel-block skel-line short"></div>
+            </div>
+          </div>
           <div id="previewCard" class="card preview-card reactive-surface hidden">
-            <img id="previewThumb" crossorigin="anonymous" src="" alt="" />
+            <div id="previewThumbWrap" class="preview-thumb-wrap tilt-card">
+              <img id="previewThumb" crossorigin="anonymous" src="" alt="" />
+              <span class="tilt-sheen" aria-hidden="true"></span>
+            </div>
             <div class="preview-meta">
               <div class="badge-row">
                 <span id="previewType" class="badge badge-primary">VIDEO</span>
@@ -474,13 +488,26 @@
               <span id="storageLabel" class="mono muted-text">—</span>
             </div>
             <div class="progress-track">
-              <div id="storageBar" class="progress-fill" style="width: 0%;"></div>
+              <div id="storageBar" class="progress-fill" style="transform: scaleX(0);"></div>
             </div>
           </div>
 
           <!-- Search & Filter Bar -->
           <div class="lib-toolbar">
-            <input id="libSearchInput" class="text-input lib-search" type="search" placeholder="Instant search titles, channels, filenames, tags..." />
+            <div id="libSearchWrap" class="search-expand">
+              <button id="libSearchToggleBtn" class="search-expand-toggle" type="button" aria-label="Search media library" title="Search library (/)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <span>Search</span>
+                <kbd class="kbd">/</kbd>
+              </button>
+              <div class="search-expand-field">
+                <span class="search-expand-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </span>
+                <input id="libSearchInput" class="text-input lib-search" type="search" placeholder="Search titles, channels, filenames, tags..." autocomplete="off" />
+                <button id="libSearchClearBtn" class="search-clear-btn" type="button" aria-label="Clear search" title="Clear search">×</button>
+              </div>
+            </div>
             <div class="custom-dd dd-inline" id="libSortDropdown">
               <button type="button" class="dd-trigger dd-compact" id="libSortTrigger">
                 <span class="dd-label">Recent</span>
