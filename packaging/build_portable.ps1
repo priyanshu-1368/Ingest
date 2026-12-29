@@ -110,37 +110,82 @@ $ToolStatus | ForEach-Object { Write-Output $_ }
 if ($DeployDir) {
     $DeployFull = [System.IO.Path]::GetFullPath($DeployDir)
     Write-Output ""
-    Write-Output "=== Data-Safe Portable Deploy -> $DeployFull ==="
+    Write-Output "=== Data-Safe Portable Deploy (with Rollback) -> $DeployFull ==="
     if (-not (Test-Path -LiteralPath $DeployFull)) {
         New-Item -ItemType Directory -Path $DeployFull -Force | Out-Null
     }
 
-    # Replace ONLY Ingest.exe and _internal\ — NEVER touch data\, logs\, settings.json, or cookies.txt
     $DeployExe = Join-Path $DeployFull "Ingest.exe"
     $DeployInternal = Join-Path $DeployFull "_internal"
     $DeployBin = Join-Path $DeployFull "bin"
 
-    if (Test-Path -LiteralPath $DeployInternal) {
-        Remove-Item -LiteralPath $DeployInternal -Recurse -Force
-    }
-    Copy-Item -LiteralPath $ExePath -Destination $DeployExe -Force
-    Copy-Item -LiteralPath (Join-Path $DistAppDir "_internal") -Destination $DeployInternal -Recurse -Force
-
-    if (-not (Test-Path -LiteralPath $DeployBin)) {
-        New-Item -ItemType Directory -Path $DeployBin -Force | Out-Null
-    }
-    if ($BundleTools) {
-        Get-ChildItem -LiteralPath $BinDir -File | ForEach-Object {
-            Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $DeployBin $_.Name) -Force
+    # Create pre-deploy backup snapshot of existing binaries and user data
+    $BackupStamp = Get-Date -Format "yyyyMMdd-HHmmss"
+    $BackupRoot = Join-Path ([System.IO.Path]::GetTempPath()) "ingest-deploy-backup-$BackupStamp-$PID"
+    New-Item -ItemType Directory -Path $BackupRoot -Force | Out-Null
+    $BackedUpItems = @()
+    foreach ($ItemName in @("Ingest.exe", "_internal", "data", "logs", "settings.json", "cookies.txt")) {
+        $SrcItem = Join-Path $DeployFull $ItemName
+        if (Test-Path -LiteralPath $SrcItem) {
+            Copy-Item -LiteralPath $SrcItem -Destination (Join-Path $BackupRoot $ItemName) -Recurse -Force
+            $BackedUpItems += $ItemName
         }
-        Write-Output "  [UPDATED] Ingest.exe, _internal\, bin\"
     }
-    else {
-        Write-Output "  [UPDATED] Ingest.exe, _internal\ (existing bin\ preserved)"
+    if ($BackedUpItems.Count -gt 0) {
+        Write-Output ("  [BACKUP]  Snapshot saved for: " + ($BackedUpItems -join ", "))
     }
-    Write-Output "  [KEPT]    Existing data\, logs\, settings.json, cookies.txt untouched"
 
-    $DeployBytes = (Get-ChildItem -LiteralPath $DeployFull -Recurse -File | Measure-Object -Property Length -Sum).Sum
-    $DeploySizeMB = [Math]::Round($DeployBytes / 1MB, 2)
-    Write-Output "Deploy OK: $DeployExe ($DeploySizeMB MB total)"
+    try {
+        # Replace ONLY Ingest.exe and _internal\ — NEVER touch data\, logs\, settings.json, or cookies.txt
+        if (Test-Path -LiteralPath $DeployInternal) {
+            Remove-Item -LiteralPath $DeployInternal -Recurse -Force
+        }
+        Copy-Item -LiteralPath $ExePath -Destination $DeployExe -Force
+        Copy-Item -LiteralPath (Join-Path $DistAppDir "_internal") -Destination $DeployInternal -Recurse -Force
+
+        if (-not (Test-Path -LiteralPath $DeployBin)) {
+            New-Item -ItemType Directory -Path $DeployBin -Force | Out-Null
+        }
+        if ($BundleTools) {
+            Get-ChildItem -LiteralPath $BinDir -File | ForEach-Object {
+                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $DeployBin $_.Name) -Force
+            }
+            Write-Output "  [UPDATED] Ingest.exe, _internal\, bin\"
+        }
+        else {
+            Write-Output "  [UPDATED] Ingest.exe, _internal\ (existing bin\ preserved)"
+        }
+
+        if (-not (Test-Path -LiteralPath $DeployExe)) {
+            throw "Post-deploy verification failed: $DeployExe is missing."
+        }
+        Write-Output "  [KEPT]    Existing data\, logs\, settings.json, cookies.txt untouched"
+
+        # Clean up temporary backup snapshot only after verified success
+        if (Test-Path -LiteralPath $BackupRoot) {
+            Remove-Item -LiteralPath $BackupRoot -Recurse -Force -ErrorAction SilentlyContinue
+        }
+
+        $DeployBytes = (Get-ChildItem -LiteralPath $DeployFull -Recurse -File | Measure-Object -Property Length -Sum).Sum
+        $DeploySizeMB = [Math]::Round($DeployBytes / 1MB, 2)
+        Write-Output "Deploy OK: $DeployExe ($DeploySizeMB MB total)"
+    }
+    catch {
+        $DeployErr = $_.Exception.Message
+        Write-Error "Deploy failed ($DeployErr). Rolling back previous snapshot..." -ErrorAction Continue
+        foreach ($ItemName in $BackedUpItems) {
+            $BkItem = Join-Path $BackupRoot $ItemName
+            $DstItem = Join-Path $DeployFull $ItemName
+            if (Test-Path -LiteralPath $BkItem) {
+                if (Test-Path -LiteralPath $DstItem) {
+                    Remove-Item -LiteralPath $DstItem -Recurse -Force -ErrorAction SilentlyContinue
+                }
+                Copy-Item -LiteralPath $BkItem -Destination $DstItem -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
+        if (Test-Path -LiteralPath $BackupRoot) {
+            Remove-Item -LiteralPath $BackupRoot -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        throw "Portable deploy aborted and rolled back: $DeployErr"
+    }
 }

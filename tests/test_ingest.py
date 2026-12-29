@@ -1649,6 +1649,35 @@ class TestDatabaseAndQueue(unittest.TestCase):
             self.assertNotIn(b"\r\n", raw, f"CRLF detected in {sh_rel}")
             self.assertNotIn(b"\r", raw, f"CR detected in {sh_rel}")
 
+    def test_animations_enabled_setting_and_css_js_zero_motion(self) -> None:
+        # Default True
+        self.assertTrue(self.engine.get_settings()["animations_enabled"])
+
+        # Persists False and reloads cleanly
+        saved = self.engine.save_settings({"animations_enabled": False})
+        self.assertFalse(saved["animations_enabled"])
+        reloaded = IngestEngine(self.settings_file, self.db, self.logger, cookies_path=self.fake_cookies)
+        self.assertFalse(reloaded.get_settings()["animations_enabled"])
+
+        # Backward-compatibility: legacy settings.json lacking animations_enabled defaults True
+        self.settings_file.write_text(json.dumps({"auto_clipboard": False}), encoding="utf-8")
+        legacy = IngestEngine(self.settings_file, self.db, self.logger, cookies_path=self.fake_cookies)
+        self.assertTrue(legacy.get_settings()["animations_enabled"])
+
+        # CSS / JS presence of data-animations="off", prefers-reduced-motion, and scaleX()
+        ui_dir = Path(__file__).resolve().parent.parent / "ui"
+        css = (ui_dir / "style.css").read_text(encoding="utf-8")
+        js = (ui_dir / "app.js").read_text(encoding="utf-8")
+        html = (ui_dir / "index.html").read_text(encoding="utf-8")
+        self.assertIn('data-animations="off"', css)
+        self.assertIn("prefers-reduced-motion: reduce", css)
+        self.assertIn("scaleX(0)", css)
+        self.assertIn("transform-origin: left center", css)
+        self.assertIn("scaleX(", js)
+        self.assertIn("dataset.animations", js)
+        self.assertIn('data-key="animations_enabled"', html)
+        self.assertNotIn("style.width =", js)
+
     def test_batch_enqueue_playlist_detection_and_duplicate_counts(self) -> None:
         qm = QueueManager(self.db, self.engine, self.logger, recover_on_init=False)
         self.engine.save_settings({"duplicate_policy": "skip"})

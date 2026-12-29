@@ -126,6 +126,7 @@ const state = {
     copy_file_btn: true,
     dynamic_glow: true,
     cursor_glow: true,
+    animations_enabled: true,
     theme: "obsidian",
     glass_style: "frosted",
     duplicate_policy: "auto_rename",
@@ -260,10 +261,23 @@ function toast(message, kind = "info", opts = null) {
   stack.appendChild(node);
   const ttl = opts && opts.duration ? opts.duration : opts && opts.actions ? 5500 : 3400;
   setTimeout(() => {
+    if (state.settings.animations_enabled === false) {
+      node.remove();
+      return;
+    }
     node.style.opacity = "0";
-    node.style.transition = "opacity 180ms ease";
-    setTimeout(() => node.remove(), 200);
+    node.style.transform = "translateY(6px)";
+    setTimeout(() => node.remove(), 180);
   }, ttl);
+}
+
+function pctToScaleX(pct) {
+  const ratio = Math.min(1, Math.max(0, Number(pct || 0) / 100));
+  return `scaleX(${ratio.toFixed(4)})`;
+}
+
+function setProgressScale(node, pct) {
+  if (node) node.style.transform = pctToScaleX(pct);
 }
 
 async function handleRevealFile(filePath) {
@@ -797,6 +811,8 @@ function applySettingsUI() {
   });
 
   document.body.classList.toggle("no-cursor-glow", !state.settings.cursor_glow);
+  document.documentElement.dataset.animations =
+    state.settings.animations_enabled === false ? "off" : "on";
 
   document.querySelectorAll(".switch-input").forEach((sw) => {
     const key = sw.dataset.key;
@@ -1334,9 +1350,11 @@ function renderQueueSnapshot(snap) {
     $("transferSpeed").textContent = activeItem.speed || "—";
     const pct = Number(activeItem.percent || 0);
     $("transferPct").textContent = `${pct.toFixed(0)}%`;
-    $("transferBar").style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    setProgressScale($("transferBar"), pct);
+    $("transferBar").classList.add("active-pulse");
   } else {
     tCard.classList.add("hidden");
+    $("transferBar").classList.remove("active-pulse");
   }
 
   // Render filtered list on Queue view
@@ -1456,7 +1474,14 @@ function renderQueueSnapshot(snap) {
         className: "btn-icon",
         title: item.status === "completed" ? "Remove from list" : "Cancel & remove",
         text: "✕",
-        onClick: () => api().queue_remove(item.id),
+        onClick: async (e) => {
+          const cardEl = e.currentTarget.closest(".q-card");
+          if (cardEl && state.settings.animations_enabled !== false) {
+            cardEl.classList.add("card-exiting");
+            await new Promise((res) => setTimeout(res, 150));
+          }
+          api().queue_remove(item.id);
+        },
       })
     );
 
@@ -1474,7 +1499,14 @@ function renderQueueSnapshot(snap) {
             el("div", { className: "q-title", text: item.title || item.url }),
             el("span", { className: `badge ${statusBadgeClass}`, text: item.status.toUpperCase() })
           ),
-          el("div", { className: "progress-track" }, el("div", { className: `progress-fill ${barClass}`, style: `width:${pct}%` })),
+          el(
+            "div",
+            { className: "progress-track" },
+            el("div", {
+              className: `progress-fill ${barClass}${["downloading", "processing", "resolving"].includes(item.status) ? " active-pulse" : ""}`,
+              style: `transform:${pctToScaleX(pct)}`,
+            })
+          ),
           el(
             "div",
             { className: "q-stats mono" },
@@ -1767,7 +1799,7 @@ async function refreshLibrary() {
     const d = health.disk;
     const usedPct = d.total_bytes ? Math.min(100, Math.round((d.used_bytes / d.total_bytes) * 100)) : 0;
     $("storageLabel").textContent = `${d.free_gb} GB free of ${d.total_gb} GB`;
-    $("storageBar").style.width = `${usedPct}%`;
+    setProgressScale($("storageBar"), usedPct);
   }
 }
 
@@ -1879,7 +1911,14 @@ function renderToolJobs(jobs) {
               : null
           )
         ),
-        el("div", { className: "progress-track" }, el("div", { className: `progress-fill${j.status === "completed" ? " done" : j.status === "failed" ? " err" : ""}`, style: `width:${pct}%` })),
+        el(
+          "div",
+          { className: "progress-track" },
+          el("div", {
+            className: `progress-fill${j.status === "completed" ? " done" : j.status === "failed" ? " err" : j.status === "running" ? " active-pulse" : ""}`,
+            style: `transform:${pctToScaleX(pct)}`,
+          })
+        ),
         el("div", { className: "muted-text mono", text: `${pct.toFixed(0)}% • ${j.message || ""}` })
       )
     );

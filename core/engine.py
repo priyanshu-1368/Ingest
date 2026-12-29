@@ -180,6 +180,7 @@ ALLOWED_SETTINGS_KEYS = frozenset(
         "copy_file_btn",
         "dynamic_glow",
         "cursor_glow",
+        "animations_enabled",
         "theme",
         "glass_style",
         "duplicate_policy",
@@ -534,6 +535,7 @@ class IngestEngine:
             "copy_file_btn": True,
             "dynamic_glow": True,
             "cursor_glow": True,
+            "animations_enabled": True,
             "theme": "obsidian",
             "glass_style": "frosted",
             "duplicate_policy": "auto_rename",
@@ -590,6 +592,7 @@ class IngestEngine:
         except (TypeError, ValueError):
             defaults["concurrent_fragments"] = 4
         defaults["force_ipv4"] = bool(defaults.get("force_ipv4", True))
+        defaults["animations_enabled"] = bool(defaults.get("animations_enabled", True))
         defaults["speed_limit_kbps"] = max(0, int(defaults.get("speed_limit_kbps") or 0))
         defaults["theme"] = normalize_theme(defaults.get("theme"))
         defaults["glass_style"] = normalize_glass_style(defaults.get("glass_style"))
@@ -695,6 +698,8 @@ class IngestEngine:
                     except (TypeError, ValueError):
                         continue
                 elif k == "force_ipv4":
+                    v = bool(v)
+                elif k == "animations_enabled":
                     v = bool(v)
                 elif k == "cookies_mode":
                     v = normalize_cookies_mode(v)
